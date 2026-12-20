@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LPS ROSTER DURG</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root { --bg:#eef2f7; --line:#222; --blue:#9dc3e6; --blue-l:#bdd7ee; --grey:#bfbfbf; --yellow:#ffff00; --red:#d10000; --accent:#1f4e8c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Arial,sans-serif; background:var(--bg); color:#111; }
+  .wrap { max-width:1400px; margin:0 auto; padding:0 12px 40px; }
+  .card { background:#fff; border-radius:12px; padding:16px; margin-top:16px; box-shadow:0 4px 18px rgba(31,78,140,.12); border:1px solid #dde5f0; }
+  .title { background:linear-gradient(135deg,#1f4e8c,#2f6fbf); color:#fff; border-radius:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; font-weight:700; font-size:26px; padding:14px 18px; letter-spacing:1px; margin-bottom:6px; }
+  .title .ttl { flex:1 1 auto; }
+  .title #tDate,.title #tDay { font-size:15px; font-weight:600; opacity:.95; }
+  .title .dt { display:inline-block; }
+  .title input[type=date] { font:600 15px "Segoe UI",Arial; border:0; border-radius:6px; padding:5px 8px; background:#fff; color:#1f4e8c; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  button { padding:9px 15px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:14px; cursor:pointer; }
+  button:hover { filter:brightness(.9); }
+  button.sec { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; border-left:2px solid var(--line); border-top:2px solid var(--line); border-radius:6px; overflow:hidden; }
+  .col { border-right:2px solid var(--line); border-bottom:2px solid var(--line); min-width:0; }
+  .colhead { text-align:center; font-family:"Times New Roman",serif; font-weight:700; color:var(--red); padding:7px 4px; border-bottom:1px solid var(--line); font-size:16px; }
+  .colhead.e { background:var(--blue); } .colhead.d { background:var(--grey); }
+  .shift { text-align:center; font-family:"Times New Roman",serif; font-weight:700; color:var(--red); padding:5px 4px; border-bottom:1px solid var(--line); border-top:1px solid var(--line); font-size:16px; }
+  .shift.plain { background:#fff; }
+  .row { display:flex; align-items:center; border-bottom:1px solid #444; min-height:34px; }
+  .row select { flex:1 1 55%; min-width:0; border:0; background:transparent; outline:none; padding:7px 4px; font:700 14px "Times New Roman",serif; text-transform:uppercase; cursor:pointer; color:#111; }
+  .row select:focus { background:#fff9db; }
+  .row input { border:0; background:transparent; outline:none; padding:7px 6px; font:700 14px "Times New Roman",serif; text-transform:uppercase; min-width:0; }
+  .row input:focus { background:#fff9db; }
+  .row .n { flex:1 1 55%; }
+  .row select.n { flex:1 1 55%; } .row .r { flex:0 0 28%; text-align:right; } .row .dd { flex:0 0 22%; font-size:12px; } .row .tt { flex:0 0 14%; font-size:12px; }
+  .row.lpg.e { background:var(--blue-l); } .row.lpg.d { background:var(--grey); }
+  .row .mini { flex:0 0 auto; width:18px; height:18px; padding:0; border-radius:50%; margin-right:6px; font-size:11px; background:#fff; color:#555; border:1px solid #bbb; }
+  .row .mini.on { background:#1f4e8c; color:#fff; border-color:#1f4e8c; }
+  .row .x { flex:0 0 auto; width:22px; height:22px; padding:0; border-radius:50%; background:#c0392b; font-size:11px; margin:0 4px; }
+  .add { display:block; width:100%; background:#eef3fa; color:var(--accent); border:0; border-bottom:1px solid #444; border-radius:0; font-size:12px; padding:4px; }
+  .sum { padding:6px 10px; border-bottom:1px solid #444; font-family:"Times New Roman",serif; font-weight:700; font-size:15px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .sum input { width:56px; border:1px solid #999; border-radius:4px; text-align:center; font:700 14px Arial; padding:3px; }
+  .sum.e { background:var(--blue-l); } .sum.d { background:var(--grey); }
+  .sum.total { color:var(--red); font-size:17px; }
+  .sum .lab { min-width:92px; }
+  .sum .nm { font-weight:600; font-size:13px; flex:1 1 100%; }
+  .by { margin:14px 0 6px; font-weight:700; } .by input { font:600 14px Arial; padding:6px 8px; border:1px solid #bbb; border-radius:6px; width:260px; max-width:100%; }
+  .by input.err { border-color:red; background:#ffe9e9; }
+  .msg { margin-top:8px; font-weight:600; font-size:14px; } .msg.ok { color:#1a7f37; } .msg.err { color:#c0392b; } .msg.saving { color:#555; }
+  .note { font-size:12px; color:#666; margin-top:8px; }
+  #anim { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; z-index:50; flex-direction:column; color:#fff; font-weight:800; font-size:22px; gap:14px; }
+  #anim[hidden] { display:none; }
+  #anim .sp { width:54px; height:54px; border:6px solid #fff4; border-top-color:#fff; border-radius:50%; animation:sp 1s linear infinite; }
+  #anim.saved .sp { animation:none; border-color:#2e9e5b; background:#2e9e5b; position:relative; }
+  #anim.saved .sp::after { content:"✓"; position:absolute; inset:0; text-align:center; line-height:42px; font-size:34px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  @media (max-width:760px) {
+    .grid { grid-template-columns:1fr; }
+    .title { font-size:19px; } .title .dt { display:block; }
+    .row .n { flex-basis:50%; } .row .r { flex-basis:30%; }
+  }
+
+  /* ---- colour scheme: navy / gold / slate ---- */
+  :root { --bg:#8e95a3; --navy:#0b2a4e; --gold:#fdd663; --accent:#1f4e8c; --line:#3a4658; }
+  body { background:var(--bg); }
+  .card { background:#f4f6fa; border:0; box-shadow:0 4px 18px rgba(11,42,78,.25); }
+  .title { background:linear-gradient(110deg,#0f2f5c 0%,#1d4a85 55%,#2b6cb8 100%); color:#fff; text-shadow:0 2px 4px rgba(0,0,0,.35); }
+  .title #tDate,.title #tDay { color:var(--gold); text-shadow:none; }
+  .title input[type=date] { color:var(--navy); }
+  button { background:var(--accent); }
+  button.sec { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  .grid { background:#fff; border-color:var(--navy); }
+  .col { border-color:var(--navy); }
+  .colhead { background:var(--navy) !important; color:#fff; letter-spacing:1px; }
+  .shift { background:var(--gold); color:#1a1a1a; border-color:#c9a93c; letter-spacing:.5px; }
+  .row { background:#fff; border-bottom:1px solid #d5dbe5; }
+  .row:nth-child(even) { background:#f7f9fc; }
+  .row.lpg.e { background:var(--blue-l); } .row.lpg.d { background:var(--grey); }
+  .sum { background:#fff; border-bottom:1px solid #d5dbe5; }
+  .sum.e { background:var(--blue-l); } .sum.d { background:var(--grey); }
+  .sum.total { color:var(--navy); }
+  .add { background:#e6ecf5; color:var(--navy); }
+  .by { color:var(--navy); }
+
+  /* ---- borders on all fields ---- */
+  .row { padding:3px 4px; gap:4px; }
+  .row input, .row select { border:1px solid #8a97ab !important; border-radius:5px; background:#fff; padding:6px 7px; margin:0; }
+  .row input:focus, .row select:focus { border-color:var(--accent) !important; box-shadow:0 0 0 2px rgba(31,78,140,.2); background:#fff9db; }
+  .row .n, .row select.n { flex:1 1 50%; }
+  .row .r { flex:0 0 28%; }
+  .by input, .sum input { border:1px solid #8a97ab; }
+
+  .colhead, .shift { border:2px solid var(--navy) !important; }
+  button.b1 { background:#1f7a8c; color:#fff; } button.b2 { background:#2e7d32; color:#fff; } button.b3 { background:#e08a00; color:#fff; }
+  button.b4 { background:#6a3fb5; color:#fff; } button.b5 { background:#c0392b; color:#fff; } #submitBtn { background:#0b2a4e; color:#fff; }
+  .row select.n.dup { color:#d10000 !important; font-weight:900; border-color:#d10000 !important; background:#ffeaea; }
+
+  /* ---- tabs + dashboard ---- */
+  .tabs { display:flex; gap:8px; margin-top:16px; }
+  .tabs button { background:#dfe5ee; color:var(--navy); font-weight:700; padding:10px 22px; border-radius:10px 10px 0 0; }
+  .tabs button.on { background:var(--navy); color:#fff; }
+  .tabs + .card { margin-top:0; border-top-left-radius:0; }
+  .filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:6px 0 12px; }
+  .filters label { display:block; font-size:12px; font-weight:700; color:var(--navy); margin-bottom:3px; }
+  .filters input, .filters select { width:100%; padding:7px 8px; border:1px solid #8a97ab; border-radius:6px; font:600 14px "Segoe UI",Arial; background:#fff; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:10px 0; }
+  .stat { background:#fff; border-left:5px solid var(--gold); border-radius:8px; padding:10px 12px; box-shadow:0 1px 4px rgba(11,42,78,.15); }
+  .stat b { display:block; font-size:26px; color:var(--navy); }
+  .stat span { font-size:12px; color:#555; font-weight:600; }
+  .dh { margin:16px 0 6px; font-weight:700; color:var(--navy); font-size:16px; }
+  .tw { overflow:auto; max-height:420px; border:1px solid #c5cedb; border-radius:8px; background:#fff; }
+  table.dt { border-collapse:collapse; width:100%; font-size:13px; }
+  table.dt th { position:sticky; top:0; background:var(--navy); color:#fff; padding:7px 8px; text-align:left; white-space:nowrap; }
+  table.dt td { padding:6px 8px; border-bottom:1px solid #e1e6ee; white-space:nowrap; }
+  table.dt tr:nth-child(even) td { background:#f7f9fc; }
+  table.dt td.nm a { color:var(--accent); cursor:pointer; font-weight:700; text-decoration:underline; }
+  table.dt td.c, table.dt th.c { text-align:center; }
+  .stat.click { cursor:pointer; border-left-color:#c0392b; }
+  .stat.click:hover { background:#fff3f1; }
+  .stat.click b { color:#c0392b; text-decoration:underline; }
+  .stat.click.act { background:#ffe3df; box-shadow:0 0 0 2px #c0392b; }
+  .pies { display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr)); gap:14px; margin:12px 0; }
+  .pbox { background:#fff; border-radius:10px; padding:2px 14px 14px; box-shadow:0 1px 4px rgba(11,42,78,.15); }
+  .pwrap { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .pie { width:200px; height:200px; flex:0 0 auto; }
+  .leg div { font-size:13px; margin:4px 0; font-weight:600; color:#222; }
+  .leg i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:7px; vertical-align:-1px; }
+
+  /* ================= MOBILE CSS ================= */
+  html { -webkit-text-size-adjust:100%; }
+  body { overflow-x:hidden; }
+  button, input, select { touch-action:manipulation; }
+
+  @media (max-width:900px) {
+    .wrap { padding:0 8px 30px; }
+    .card { padding:12px; margin-top:12px; border-radius:10px; }
+    .stat b { font-size:22px; }
+  }
+
+  @media (max-width:760px) {
+    /* tabs: full width */
+    .tabs { gap:4px; margin-top:8px; }
+    .tabs button { flex:1; padding:11px 6px; font-size:14px; }
+
+    /* header */
+    .title { font-size:18px; padding:10px 12px; gap:6px; letter-spacing:.5px; }
+    .title .ttl { flex:1 1 100%; }
+    .title .dt { flex:1 1 auto; }
+    .title input[type=date] { flex:1 1 100%; width:100%; font-size:16px; padding:8px; }
+
+    /* roster grid: one column, DSL under ELECTRIC */
+    .grid { display:block; border-right:2px solid var(--navy); }
+    .col { border-right:0; }
+    .colhead, .shift { font-size:15px; }
+
+    /* rows: bigger touch targets, 16px stops iOS zoom */
+    .row { flex-wrap:nowrap; min-height:44px; padding:4px; gap:4px; }
+    .row select, .row input { font-size:16px !important; padding:9px 7px; min-height:40px; }
+    .row .n, .row select.n { flex:1 1 52%; }
+    .row .r { flex:0 0 30%; }
+    .row .x { width:30px; height:30px; font-size:13px; flex:0 0 30px; margin:0 2px; }
+    .add { padding:10px; font-size:14px; }
+
+    /* casualty row (name + dates + time + remark): wrap to 2 lines */
+    #leave .row { flex-wrap:wrap; }
+    #leave .row .n, #leave .row select.n { flex:1 1 calc(100% - 40px); }
+    #leave .row .dd { flex:1 1 36%; font-size:14px !important; }
+    #leave .row .tt { flex:1 1 24%; font-size:14px !important; }
+    #leave .row .r  { flex:1 1 30% !important; }
+
+    /* summary block */
+    .sum { padding:8px; gap:6px; }
+    .sum .lab { min-width:96px; font-size:14px; }
+    .sum input { width:62px; font-size:16px; padding:6px 3px; }
+
+    /* prepared by */
+    .by input { width:100%; font-size:16px; padding:10px; margin-top:4px; }
+
+    /* toolbar buttons: 2 per row */
+    .toolbar { gap:6px; }
+    .toolbar button { flex:1 1 calc(50% - 6px); padding:11px 8px; font-size:14px; }
+    #submitBtn { flex:1 1 100%; padding:14px; font-size:16px; }
+    .msg { font-size:14px; }
+
+    /* dashboard */
+    .filters { grid-template-columns:1fr 1fr; gap:8px; }
+    .filters input, .filters select { font-size:16px; padding:9px 8px; }
+    .filters > div:last-child { grid-column:1 / -1; }
+    .cards { grid-template-columns:1fr 1fr; gap:8px; }
+    .stat { padding:8px 10px; }
+    .stat b { font-size:22px; }
+    .stat span { font-size:11px; }
+    .pies { grid-template-columns:1fr; }
+    .pbox { padding:2px 10px 12px; }
+    .pwrap { justify-content:center; gap:10px; }
+    .pie { width:170px; height:170px; }
+    .tw { max-height:360px; -webkit-overflow-scrolling:touch; }
+    table.dt { font-size:12px; }
+    table.dt th, table.dt td { padding:6px; }
+
+    /* submit overlay */
+    #anim { font-size:18px; }
+  }
+
+  @media (max-width:420px) {
+    .title { font-size:16px; }
+    .title #tDate, .title #tDay { font-size:13px; }
+    .filters { grid-template-columns:1fr; }
+    .toolbar button { flex:1 1 100%; }
+    .sum .lab { min-width:84px; font-size:13px; }
+    .sum input { width:54px; }
+    .row .r { flex-basis:34%; }
+  }
+  /* ================= /MOBILE CSS ================= */
+
+  /* ---- crew bio data ---- */
+  .bsel { display:block; width:100%; max-width:420px; padding:10px 10px; border:1px solid #8a97ab; border-radius:8px; font:700 16px "Segoe UI",Arial; background:#fff; color:var(--navy); }
+  .bgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; margin-top:14px; }
+  .bitem { background:#fff; border-left:5px solid var(--gold); border-radius:8px; padding:8px 12px; box-shadow:0 1px 4px rgba(11,42,78,.15); min-width:0; }
+  .bitem span { display:block; font-size:11px; font-weight:700; color:#666; text-transform:uppercase; letter-spacing:.4px; }
+  .bitem b { display:block; font-size:16px; color:var(--navy); margin-top:2px; word-break:break-word; white-space:pre-wrap; }
+  .bitem b a { color:var(--accent); }
+  .bhead { margin-top:14px; background:var(--navy); color:var(--gold); font:700 20px "Segoe UI",Arial; padding:10px 14px; border-radius:8px; }
+  .btab { width:100%; border-collapse:collapse; background:#fff; margin-top:10px; font-size:15px; }
+  .btab th { width:42%; text-align:left; background:var(--navy); color:#fff; padding:9px 12px; border:1px solid #c5cedb; font-weight:700; text-transform:uppercase; font-size:13px; letter-spacing:.3px; }
+  .btab td { padding:9px 12px; border:1px solid #c5cedb; font-weight:700; color:var(--navy); word-break:break-word; }
+  .btab tr:nth-child(even) td { background:#f7f9fc; }
+  .btab tr:nth-child(even) th { background:#1d4a85; }
+  .btab.lst th { width:auto; text-transform:none; }
+  .btab.lst td { font-weight:600; }
+  .btab .ovd { color:#c0392b; font-weight:800; } .btab .soon { color:#e08a00; font-weight:800; } .btab .okd { color:#2e7d32; font-weight:800; }
+  .btab td a.pn { color:var(--accent); cursor:pointer; text-decoration:underline; font-weight:800; }
+  /* ---- muster ---- */
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .chip { background:var(--navy); color:#fff; border-radius:16px; padding:5px 6px 5px 12px; font-size:13px; font-weight:700; }
+  .chip a { display:inline-block; margin-left:6px; width:18px; height:18px; line-height:18px; text-align:center; border-radius:50%; background:#c0392b; cursor:pointer; font-size:11px; }
+  .mlrow { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; align-items:center; }
+  .mlrow select, .mlrow input { padding:8px; border:1px solid #8a97ab; border-radius:6px; font:600 14px "Segoe UI",Arial; background:#fff; color:#111; }
+  .mlrow select { flex:1 1 200px; min-width:0; } .mlrow input[type=date] { flex:0 1 150px; } .mlrow .ltype { flex:0 1 150px; text-transform:uppercase; }
+  .mlrow .x { width:30px; height:30px; padding:0; border-radius:50%; background:#c0392b; font-size:13px; }
+  .mtxt { width:100%; padding:8px; border:1px solid #8a97ab; border-radius:6px; font:600 14px "Segoe UI",Arial; }
+  table.mt { border-collapse:collapse; font-size:12px; background:#fff; }
+  table.mt th, table.mt td { border:1px solid #8a97ab; padding:4px 5px; text-align:center; white-space:nowrap; }
+  table.mt th { background:var(--navy); color:#fff; }
+  table.mt td.nm { text-align:left; font-weight:700; position:sticky; left:0; background:#fff; }
+  table.mt .sun { background:#fdecec; } table.mt th.sun { background:#8a2a2a; }
+  table.mt td.c-NH { background:#fff2a8; font-weight:800; } table.mt td.c-R { background:#d9dee7; font-weight:800; } table.mt td.c-L { background:#ffd9b3; font-weight:800; }
+  table.mt td.tot { font-weight:800; background:#eef3fa; }
+  @media (max-width:760px) { .bgrid { grid-template-columns:1fr 1fr; gap:8px; } .bsel { max-width:none; } .tabs button { font-size:13px; padding:11px 4px; } }
+  @media (max-width:420px) { .bgrid { grid-template-columns:1fr; } }
+
+  /* ---- casualty row: name on top line, then from / to / type ---- */
+  #leave .row { flex-wrap:wrap; }
+  #leave .row select.n { flex:1 1 calc(100% - 40px); }
+  #leave .row .dd { flex:1 1 30%; min-width:128px; font-size:13px; }
+  #leave .row .r { flex:1 1 90px; min-width:80px; }
+  #leave .row input[type=date] { font-family:Arial,sans-serif; text-transform:none; }
+
+  /* ---- casualty: everything in ONE row (name | from | to | type | x) ---- */
+  #leave .row { flex-wrap:nowrap !important; gap:3px; padding:3px; min-height:0; }
+  #leave .row select.n { flex:1 1 32% !important; min-width:0; font-size:12px !important; padding:6px 3px !important; min-height:0 !important; }
+  #leave .row .dd { flex:0 1 25% !important; min-width:0 !important; font-size:12px !important; padding:6px 3px !important; min-height:0 !important; }
+  #leave .row .r { text-align:left !important; flex:1 1 14% !important; min-width:0 !important; font-size:12px !important; padding:6px 1px !important; min-height:0 !important; text-transform:uppercase; }
+  #leave .row .x { flex:0 0 22px !important; width:22px !important; height:22px !important; margin:0 !important; font-size:10px !important; }
+  #leave .row input[type=date]::-webkit-calendar-picker-indicator { padding:0; margin:0 0 0 2px; width:14px; }
+  @media (max-width:760px) {
+    .wrap { padding:0 4px 30px; }
+    #leave .row select.n { flex-basis:30% !important; font-size:11px !important; }
+    #leave .row .dd, #leave .row .r { font-size:10.5px !important; padding:6px 1px !important; }
+    #leave .row .dd { flex-basis:25% !important; }
+    #leave .row input[type=date]::-webkit-calendar-picker-indicator { display:none; }
+  }
+
+  #mPrev { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:60; display:flex; align-items:center; justify-content:center; padding:10px; }
+  #mPrev[hidden] { display:none; }
+  #mPrev .pcard { background:#f4f6fa; border-radius:12px; width:100%; max-width:98vw; max-height:94vh; display:flex; flex-direction:column; padding:12px; }
+  #mPrev .pbody { overflow:auto; flex:1; background:#fff; border:1px solid #c5cedb; border-radius:8px; }
+  #mPrev .toolbar button { flex:0 0 auto; }
+  input.mc { width:34px; border:1px solid #8a97ab; border-radius:3px; text-align:center; font:700 12px Arial,sans-serif; text-transform:uppercase; padding:3px 0; background:rgba(255,255,255,.6); color:#111; }
+  input.mc:focus { outline:2px solid var(--accent); background:#fff9db; }
+  #mPrev table.mt td { padding:2px 3px; }
+
+  /* ---- main heading with live clock ---- */
+  .mainhead { margin-top:14px; border-radius:14px; padding:16px 22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+    background:linear-gradient(110deg,#07203f 0%,#0f2f5c 45%,#2b6cb8 100%); color:#fff; box-shadow:0 4px 18px rgba(11,42,78,.35); border-bottom:4px solid var(--gold); }
+  .mh-title { font:800 40px "Segoe UI",Arial,sans-serif; letter-spacing:4px; text-shadow:0 3px 6px rgba(0,0,0,.45); }
+  .mh-clock { text-align:right; }
+  .mh-time { font:700 34px "Consolas","Courier New",monospace; color:var(--gold); letter-spacing:2px; line-height:1.1; }
+  .mh-date { font:600 16px "Segoe UI",Arial,sans-serif; opacity:.95; margin-top:2px; letter-spacing:1px; }
+  .mainhead + .tabs { margin-top:12px; }
+  @media (max-width:760px) {
+    .mainhead { padding:12px 14px; flex-direction:column; align-items:flex-start; gap:4px; }
+    .mh-title { font-size:26px; letter-spacing:2px; }
+    .mh-clock { text-align:left; } .mh-time { font-size:26px; } .mh-date { font-size:14px; }
+  }
+
+  /* ---- roster buttons: all same size, one row ---- */
+  .toolbar.tbrow { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; }
+  .toolbar.tbrow button, .toolbar.tbrow #submitBtn { width:100%; height:46px; padding:0 6px !important; font-size:14px !important; line-height:1.15; white-space:normal; flex:none !important; }
+  .toolbar.tbrow input { display:none; }
+  @media (max-width:900px) { .toolbar.tbrow button, .toolbar.tbrow #submitBtn { font-size:12.5px !important; } }
+  @media (max-width:560px) { .toolbar.tbrow { grid-template-columns:repeat(3, 1fr); gap:6px; } }
+
+  /* ---- 3D buttons ---- */
+  button:not(.x):not(.mini):not(.add):not(.tabs button) {
+    border:1px solid rgba(255,255,255,.35) !important; border-radius:10px;
+    background-image:linear-gradient(180deg, rgba(255,255,255,.32) 0%, rgba(255,255,255,.06) 48%, rgba(0,0,0,.16) 100%);
+    box-shadow:0 5px 0 rgba(0,0,0,.38), 0 8px 12px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.5);
+    text-shadow:0 1px 1px rgba(0,0,0,.35); font-weight:600; margin-bottom:5px;
+    transition:transform .08s, box-shadow .08s, filter .15s;
+  }
+  button:not(.x):not(.mini):not(.add):not(.tabs button):hover { filter:brightness(1.08); transform:translateY(-1px); }
+  button:not(.x):not(.mini):not(.add):not(.tabs button):active { transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,.38), 0 2px 4px rgba(0,0,0,.25), inset 0 2px 4px rgba(0,0,0,.25); }
+  button:disabled { transform:none !important; }
+  .tabs button { box-shadow:0 -2px 6px rgba(0,0,0,.15); }
+  /* roster buttons: shorter, one row */
+  .toolbar.tbrow { grid-template-columns:repeat(auto-fill, 148px); justify-content:start; gap:8px 12px; padding-bottom:4px; }
+  .toolbar.tbrow button, .toolbar.tbrow #submitBtn { height:42px; font-size:13px !important; margin-bottom:5px; }
+  @media (max-width:560px) { .toolbar.tbrow { grid-template-columns:repeat(3, 1fr); gap:8px; } .toolbar.tbrow button, .toolbar.tbrow #submitBtn { font-size:11.5px !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="mainhead">
+    <div class="mh-title">SHUNTER MODULE</div>
+    <div class="mh-clock">
+      <div class="mh-time" id="hTime">--:--:--</div>
+      <div class="mh-date"><span id="hDay">---</span> &nbsp;|&nbsp; <span id="hDate">--.--.----</span></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" id="tabR" class="on" onclick="showTab('roster')">📝 Roster</button>
+    <button type="button" id="tabD" onclick="showTab('dash')">📊 Dashboard</button>
+    <button type="button" id="tabB" onclick="showTab('bio')">👤 Crew Bio Data</button>
+    <button type="button" id="tabM" onclick="showTab('muster')">🗓 Muster</button>
+  </div>
+
+<!-- ================= ROSTER ================= -->
+<div class="card" id="viewRoster">
+
+  <div class="title"><span class="ttl">LPS ROSTER DURG</span>
+    <span class="dt"><span id="tDate">--.--.----</span> &nbsp; <span id="tDay"></span></span>
+    <input type="date" id="rDate" title="Roster date">
+  </div>
+
+  <div class="grid">
+    <div class="col"><div class="colhead e">DURG &nbsp;&nbsp; ELECTRIC</div></div>
+    <div class="col"><div class="colhead d">DURG &nbsp;&nbsp; DSL</div></div>
+
+    <div class="col"><div class="shift">06:00--14:00 &nbsp;(P2)</div><div id="p2E" data-side="e" data-type="duty"></div></div>
+    <div class="col"><div class="shift">06:00--14:00 &nbsp;(P2) /DSL</div><div id="p2D" data-side="d" data-type="duty"></div></div>
+
+    <div class="col"><div class="shift">14:00--22:00 &nbsp;(P3)</div><div id="p3E" data-side="e" data-type="duty"></div></div>
+    <div class="col"><div class="shift">14:00--22:00 &nbsp;(P3) /DSL</div><div id="p3D" data-side="d" data-type="duty"></div></div>
+
+    <div class="col"><div class="shift">22:00--06:00 &nbsp;(P1)</div><div id="p1E" data-side="e" data-type="duty"></div></div>
+    <div class="col"><div class="shift">22:00--06:00 &nbsp;(P1) /DSL</div><div id="p1D" data-side="d" data-type="duty"></div></div>
+
+    <div class="col"><div class="shift">REST</div><div id="rest" data-type="rest"></div></div>
+    <div class="col"><div class="shift">CASUALTY</div><div id="leave" data-type="leave"></div></div>
+
+    <div class="col">
+      <div class="sum e"><span class="lab">SAN ELECT -</span><input id="sanE" inputmode="numeric" oninput="calc()"> <span>ACT -</span><input id="actE" inputmode="numeric" oninput="manual(this)"></div>
+      <div class="sum d"><span class="lab">SAN DSL &nbsp;&nbsp;-</span><input id="sanD" inputmode="numeric" oninput="calc()"> <span>ACT -</span><input id="actD" inputmode="numeric" oninput="manual(this)"></div>
+      <div class="sum"><span class="lab">BMY LPS -</span><input id="bmy" inputmode="numeric" oninput="manual(this)"></div>
+      <div class="sum d"><span class="lab">LPG DSL -</span><input id="lpgD" inputmode="numeric" oninput="manual(this)"><span class="nm" id="lpgDn"></span></div>
+      <div class="sum e"><span class="lab">LPG ELECT -</span><input id="lpgE" inputmode="numeric" oninput="manual(this)"><span class="nm" id="lpgEn"></span></div>
+      <div class="sum total"><span class="lab">TOTAL -</span><input id="total" inputmode="numeric" oninput="manual(this)"> <button type="button" class="mini" style="font-size:11px;padding:3px 8px;width:auto;height:auto;border-radius:6px" onclick="recalcAll()">↻ Auto count</button></div>
+    </div>
+    <div class="col"><div class="shift">OTHER DUTY</div><div id="other" data-type="other"></div></div>
+  </div>
+
+  <div class="by">Prepared by: <input type="text" id="rBy" placeholder="Name" oninput="this.classList.remove('err')"></div>
+  <div class="toolbar tbrow">
+    <button type="button" class="b1" onclick="reloadRoster()" id="reloadBtn">🔄 Reload Saved Roster</button>
+    <button type="button" class="b2" onclick="saveDraft()">💾 Save Draft</button>
+    <button type="button" class="b3" onclick="document.getElementById('upl').click()">📂 Upload Draft</button>
+    <input type="file" id="upl" accept=".json,application/json" hidden onchange="uploadDraft(this)">
+    <button type="button" class="b4" onclick="generatePDF()">📄 Generate PDF</button>
+    <button type="button" class="b5" onclick="resetForm()">🗑 Reset</button>
+    <button type="button" id="submitBtn" onclick="submitToSheet()">Submit to Google Sheet</button>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="note" id="saveNote">Auto-save is on (saved in this browser). After submitting, you can correct data and submit again for the same date — the old data of that date is replaced.</div>
+
+  <datalist id="crewDL"></datalist>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div class="card" id="viewDash" hidden>
+  <div class="title"><span class="ttl">DASHBOARD</span></div>
+
+  <div class="filters">
+    <div><label>From date</label><input type="date" id="fFrom" onchange="renderDash()"></div>
+    <div><label>To date</label><input type="date" id="fTo" onchange="renderDash()"></div>
+    <div><label>Name</label><select id="fName" onchange="renderDash()"><option value="">All</option></select></div>
+    <div><label>Shift</label>
+      <select id="fShift" onchange="renderDash()">
+        <option value="">All</option>
+        <option value="P2">06:00-14:00 (P2)</option>
+        <option value="P3">14:00-22:00 (P3)</option>
+        <option value="P1">22:00-06:00 (P1)</option>
+        <option value="REST">REST</option>
+        <option value="CASUALTY">CASUALTY + OTHER DUTY</option>
+      </select></div>
+    <div><label>Side</label>
+      <select id="fSide" onchange="renderDash()">
+        <option value="">All</option><option value="ELECTRIC">ELECTRIC</option><option value="DSL">DSL</option>
+      </select></div>
+    <div><label>Day</label>
+      <select id="fDay" onchange="renderDash()">
+        <option value="">All</option><option>MONDAY</option><option>TUESDAY</option><option>WEDNESDAY</option><option>THURSDAY</option><option>FRIDAY</option><option>SATURDAY</option><option>SUNDAY</option>
+      </select></div>
+    <div><label>Search remark / name</label><input type="text" id="fText" placeholder="LPG, BMY..." oninput="renderDash()"></div>
+  </div>
+  <div class="toolbar">
+    <button type="button" class="b1" onclick="loadDash()">🔄 Refresh</button>
+    <button type="button" class="b5" onclick="clearFilters()">✖ Clear filters</button>
+    <button type="button" class="b2" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+  <div class="msg" id="dmsg"></div>
+
+  <div class="cards" id="dCards"></div>
+  <div id="restBox" hidden>
+    <div class="dh">REST - names <span style="font-weight:400;font-size:12px">(follows the filters except Shift)</span></div>
+    <div class="tw"><table class="dt" id="tRest"></table></div>
+  </div>
+  <div id="totBox" hidden>
+    <div class="dh">TOTAL LPS / LPG UTILIZED - date wise <span style="font-weight:400;font-size:12px">(shift + rest + casualty/other duty; follows the filters except Shift)</span></div>
+    <div class="tw"><table class="dt" id="tTotal"></table></div>
+  </div>
+
+  <div class="pies">
+    <div class="pbox"><div class="dh">Total strength breakdown</div><div id="pie1"></div><div class="note" id="pie1n"></div></div>
+    <div class="pbox"><div class="dh">Shift wise entries</div><div id="pie2"></div></div>
+  </div>
+
+  <div class="dh">Person wise count <span style="font-weight:400;font-size:12px">(click a name to filter)</span></div>
+  <div class="tw"><table class="dt" id="tPerson"></table></div>
+
+  <div class="dh">Detail</div>
+  <div class="tw"><table class="dt" id="tDetail"></table></div>
+</div>
+
+<!-- ================= CREW BIO DATA ================= -->
+<div class="card" id="viewBio" hidden>
+  <div class="title"><span class="ttl">CREW BIO DATA</span></div>
+  <div class="filters" style="grid-template-columns:1fr">
+    <div><label>Select crew name</label>
+      <select id="bSel" class="bsel" onchange="if($('bCol').value!=='CAS')$('bCol').value='';bioShow()"><option value="">Loading...</option></select></div>
+    <div><label>SELECT DATA TYPE</label>
+      <select id="bCol" class="bsel" onchange="if(this.value!==''&&this.value!=='CAS')$('bSel').value='';bioShow()"><option value="">-- Select data type --</option></select></div>
+  </div>
+  <div class="toolbar"><button type="button" class="b1" onclick="loadBio()">🔄 Refresh crew list</button></div>
+  <div class="msg" id="bmsg"></div>
+  <div id="bOut"></div>
+</div>
+
+
+<!-- ================= MUSTER ================= -->
+<div class="card" id="viewMuster" hidden>
+  <div class="title"><span class="ttl">MUSTER</span></div>
+  <div class="filters">
+    <div><label>From date</label><input type="date" id="mFrom"></div>
+    <div><label>To date</label><input type="date" id="mTo"></div>
+    <div style="grid-column:1/-1"><label>NH dates (applicable to all) - e.g. 26.01.2027, 14.03.2027 &nbsp;(a bare number like 26 = that day inside the selected dates)</label>
+      <input type="text" id="mNH" class="mtxt" placeholder="NH dates, separated by comma"></div>
+  </div>
+
+  <div class="dh">Names to include</div>
+  <div class="toolbar">
+    <select id="mName" class="bsel" style="max-width:320px"><option value="">-- Select name to add --</option></select>
+    <button type="button" class="b2" onclick="mustAdd()">+ Add</button>
+    <button type="button" class="b1" onclick="mustAddAll()">Add all crew</button>
+    <button type="button" class="b5" onclick="mustClearNames()">Clear names</button>
+  </div>
+  <div class="chips" id="mChips"></div>
+
+  <div class="dh">Leave entries <span style="font-weight:400;font-size:12px">(name, from date, to date, type of leave)</span></div>
+  <div id="mLeave"></div>
+  <div class="toolbar"><button type="button" class="b3" onclick="mustLeaveAdd()">+ Add leave</button></div>
+  <datalist id="ltypes"><option value="LAP"><option value="CL"><option value="RMC"><option value="RMS"><option value="PMC"><option value="SICK"><option value="ABSENT"><option value="LWP"><option value="NH"></datalist>
+
+  <div class="toolbar">
+    <button type="button" id="mGen" onclick="mustGenerate()" style="background:#0b2a4e">⚙ Generate Muster</button>
+    <button type="button" class="b3" onclick="mustPreview()">👁 Preview Muster</button>
+    <button type="button" class="b4" onclick="mustPDF()">📄 PDF</button>
+    <button type="button" class="b2" onclick="mustCSV()">⬇ CSV</button>
+  </div>
+  <div class="msg" id="mmsg"></div>
+  <div id="mOut"></div>
+</div>
+
+</div>
+<div id="mPrev" hidden>
+  <div class="pcard">
+    <div class="toolbar" style="margin:0 0 8px">
+      <button type="button" class="b2" onclick="mustPrevSave()">💾 Save</button>
+      <button type="button" class="b5" onclick="mustPrevClose()">✕ Close</button>
+    </div>
+    <div class="note" style="margin:0 0 6px">Preview - click any cell and type to change it (P, R, NH or a leave type like CL, LAP). Totals update as you type. Press Save to keep the changes.</div>
+    <div class="pbody" id="mPrevBody"></div>
+  </div>
+</div>
+<div id="anim" hidden><div class="sp"></div><div class="text">SUBMITTING...</div></div>
+
+<script>
+/* ---------- settings ---------- */
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbyJX0kvyGySM7DdJ4H1DSVXgcSrZF0cRr6XitJK8Tj8NtYdK5ua3DC0zJByt0wGO5NBQw/exec";
+const SHEET_NAME = "DATA";
+const DRAFT_KEY = "durg_lps_draft", CREW_KEY = "durg_lps_crew_v3";
+const DAYS = ["SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"];
+const LISTS = ["p2E","p2D","p3E","p3D","p1E","p1D","rest","leave","other"];
+const DEFAULT_ROWS = { p2E:4,p2D:3,p3E:5,p3D:3,p1E:4,p1D:3,rest:5,leave:5,other:2 };
+const SHIFT_NAME = { p2:"06:00--14:00 (P2)", p3:"14:00--22:00 (P3)", p1:"22:00--06:00 (P1)" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+let manualSet = new Set(), submitted = false, loading = true;
+
+/* ---------- rows ---------- */
+let CREW = [];
+function nameSel(v) {
+  v = v || "";
+  const list = CREW.slice();
+  if (v && !list.some(n => n.toUpperCase() === v.toUpperCase())) list.unshift(v);
+  return '<select class="n" data-f="n"><option value=""></option>' +
+    list.map(n => '<option value="' + esc(n) + '"' + (n.toUpperCase() === v.toUpperCase() ? ' selected' : '') + '>' + esc(n) + '</option>').join("") + '</select>';
+}
+const CAS_TYPES = ["LAP","CL","RMC","RMS","PMC","SICK","ABSENT","LWP","NH"];
+function typeSel(v) {
+  v = v || "";
+  const list = CAS_TYPES.slice();
+  if (v && !list.some(t => t.toUpperCase() === v.toUpperCase())) list.push(v);
+  return '<select class="r" data-f="ty" title="Type"><option value="">TYPE</option>' +
+    list.map(t => '<option value="' + esc(t) + '"' + (t.toUpperCase() === v.toUpperCase() ? ' selected' : '') + '>' + esc(t) + '</option>').join("") + '</select>';
+}
+function refreshSelects() {
+  document.querySelectorAll("select.n").forEach(sel => { const v = sel.value; sel.outerHTML = nameSel(v); });
+}
+function rowHTML(box, o) {
+  const t = box.dataset.type, side = box.dataset.side || "";
+  if (t === "leave") {
+    /* old saved rosters had free text in d / t / r: show it in the Type box */
+    if (o.fd === undefined && o.td === undefined && (o.d || o.t || o.r) && !o.ty) o = Object.assign({}, o, { ty:[o.d, o.t, o.r].filter(Boolean).join(" ") });
+    return nameSel(o.n) +
+           '<input type="date" class="dd" title="From date" value="'+esc(o.fd)+'" data-f="fd">' +
+           '<input type="date" class="dd" title="To date" value="'+esc(o.td)+'" data-f="td">' +
+           typeSel(o.ty);
+  }
+  let h = nameSel(o.n) +
+          '<input class="r" value="'+esc(o.r)+'" data-f="r">';
+  return h;
+}
+function addRow(id, o) {
+  const box = $(id); o = o || {};
+  const row = document.createElement("div");
+  row.className = "row" + (o.l ? " lpg " + (box.dataset.side || "") : "");
+  if (o.l) row.dataset.l = "1";
+  row.innerHTML = rowHTML(box, o) + '<button type="button" class="x" title="Delete row" onclick="delRow(this)">✕</button>';
+  const add = box.querySelector(".add");
+  box.insertBefore(row, add);
+  return row;
+}
+function delRow(b) { const r = b.closest(".row"); r.remove(); changed(); }
+function togLpg(b) {
+  const row = b.closest(".row"), on = !b.classList.contains("on");
+  b.classList.toggle("on", on);
+  row.classList.toggle("lpg", on);
+  row.classList.toggle(row.parentElement.dataset.side || "e", on);
+  changed();
+}
+function buildBoxes() {
+  LISTS.forEach(id => {
+    const box = $(id);
+    box.innerHTML = '<button type="button" class="add" onclick="addRow(\''+id+'\');">+ Add Row</button>';
+    for (let i = 0; i < DEFAULT_ROWS[id]; i++) addRow(id);
+  });
+}
+function fillBoxes(lists) {
+  LISTS.forEach(id => {
+    const box = $(id);
+    box.innerHTML = '<button type="button" class="add" onclick="addRow(\''+id+'\');">+ Add Row</button>';
+    const arr = (lists && lists[id]) || [];
+    const n = Math.max(arr.length, 2);
+    for (let i = 0; i < n; i++) addRow(id, arr[i] || {});
+  });
+}
+
+/* ---------- collect / apply ---------- */
+function collect() {
+  const lists = {};
+  LISTS.forEach(id => {
+    lists[id] = [...$(id).querySelectorAll(".row")].map(r => {
+      const o = {}; r.querySelectorAll("input,select").forEach(i => o[i.dataset.f] = i.value.trim());
+      if (r.parentElement.dataset.type === "duty" && (r.dataset.l || /LPG/i.test(o.r || ""))) o.l = 1;
+      return o;
+    });
+  });
+  const v = id => $(id).value.trim();
+  return { date:$("rDate").value, by:v("rBy"), lists,
+    sum:{ sanE:v("sanE"), actE:v("actE"), sanD:v("sanD"), actD:v("actD"), bmy:v("bmy"), lpgD:v("lpgD"), lpgE:v("lpgE"), total:v("total") },
+    manual:[...manualSet] };
+}
+function apply(d) {
+  loading = true;
+  if (d.date) $("rDate").value = d.date;
+  $("rBy").value = d.by || "";
+  fillBoxes(d.lists);
+  const s = d.sum || {};
+  ["sanE","actE","sanD","actD","bmy","lpgD","lpgE","total"].forEach(k => $(k).value = s[k] || "");
+  manualSet = new Set(d.manual || []);
+  loading = false;
+  syncDate(); calc(); 
+}
+const filled = o => o && (o.n || "").trim();
+const DUTY_IDS = ["p2E","p2D","p3E","p3D","p1E","p1D"];
+const nkey = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function markDup() {
+  const cnt = {}, sels = [];
+  DUTY_IDS.forEach(id => $(id).querySelectorAll("select.n").forEach(el => {
+    el.classList.remove("dup"); const k = nkey(el.value); if (!k) return;
+    cnt[k] = (cnt[k] || 0) + 1; sels.push([el, k]);
+  }));
+  sels.forEach(([el, k]) => { if (cnt[k] > 1) el.classList.add("dup"); });
+}
+
+/* ---------- counting ---------- */
+function setAuto(id, val) { if (!manualSet.has(id)) $(id).value = val; }
+function manual(inp) { manualSet.add(inp.id); if (inp.id !== "total") calc(true); changed(); }
+function recalcAll() { manualSet.clear(); calc(); changed(); }
+function calc(skipSave) {
+  markDup();
+  const d = collect(), L = d.lists, duty = k => ["p2","p3","p1"].flatMap(s => L[s + k]).filter(filled);
+  const E = duty("E"), D = duty("D");
+  const actE = E.length;
+  const actD = D.length + L.leave.filter(filled).length + L.other.filter(filled).length;
+  const bmy = [...E, ...D].filter(o => /BMY/i.test(o.r || "")).length;
+  const lE = E.filter(o => o.l), lD = D.filter(o => o.l);
+  setAuto("actE", actE || ""); setAuto("actD", actD || "");
+  setAuto("bmy", bmy ? String(bmy).padStart(2,"0") : "");
+  setAuto("lpgE", lE.length ? String(lE.length).padStart(2,"0") : "");
+  setAuto("lpgD", lD.length ? String(lD.length).padStart(2,"0") : "");
+  $("lpgEn").textContent = lE.map(o => o.n.toUpperCase()).join(", ");
+  $("lpgDn").textContent = lD.map(o => o.n.toUpperCase()).join(", ");
+  const n = id => parseInt($(id).value, 10) || 0;
+  setAuto("total", n("actE") + n("actD") + n("bmy") + n("lpgD") + n("lpgE") || "");
+}
+
+/* ---------- date ---------- */
+function dmy(v, sep) { if (!v) return ""; const p = v.split("-"); return p[2] + (sep || "/") + p[1] + (sep || "/") + p[0]; }
+function dayName(v) { if (!v) return ""; const p = v.split("-"); return DAYS[new Date(+p[0], +p[1]-1, +p[2]).getDay()]; }
+function syncDate() { const v = $("rDate").value; $("tDate").textContent = v ? dmy(v, ".") : "--.--.----"; $("tDay").textContent = dayName(v); }
+function tomorrow() { const t = new Date(); t.setDate(t.getDate() + 1); const p = n => String(n).padStart(2,"0"); return t.getFullYear() + "-" + p(t.getMonth()+1) + "-" + p(t.getDate()); }
+
+/* ---------- auto save / draft ---------- */
+let saveT = 0;
+function changed() {
+  markDup();
+  if (loading) return;
+  syncDate();
+  if (submitted) { submitted = false; $("submitBtn").textContent = "Submit Corrected Data"; }
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(collect())); } catch(e) {} }, 300);
+}
+document.addEventListener("change", e => { if (e.target.tagName === "SELECT" && e.target.closest("#viewRoster")) { calc(); changed(); } });
+function lpgSync(el) {
+  const row = el.closest(".row"); if (!row || el.dataset.f !== "r") return;
+  const box = row.parentElement; if (box.dataset.type !== "duty") return;
+  const on = /LPG/i.test(el.value);
+  row.dataset.l = on ? "1" : "";
+  row.classList.toggle("lpg", on); row.classList.toggle(box.dataset.side || "e", on);
+}
+document.addEventListener("input", e => { lpgSync(e.target); });
+document.addEventListener("input", e => {
+  const el = e.target; if (!el.dataset || el.dataset.f !== "fd" || !el.closest("#leave")) return;
+  const td = el.closest(".row").querySelector('[data-f="td"]');
+  if (td && (!td.value || td.value < el.value)) td.value = el.value;
+});
+document.addEventListener("input", e => {
+  if (!e.target.closest("#viewRoster")) return;
+  if (e.target.closest(".grid") && e.target.dataset.f) { if (e.target.dataset.f === "n" || e.target.dataset.f === "r") calc(); }
+  changed();
+});
+$("rDate").addEventListener("change", () => { submitted = false; $("submitBtn").textContent = "Submit to Google Sheet"; changed(); });
+function saveDraft() {
+  const d = collect(), a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type:"application/json" }));
+  a.download = "DURG_LPS_ROSTER_" + (dmy(d.date, "-") || "draft") + ".json"; a.click();
+}
+function uploadDraft(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { apply(JSON.parse(r.result)); changed(); say("ok", "Draft loaded."); } catch(e) { say("err", "Not a valid draft file."); } inp.value = ""; };
+  r.readAsText(f);
+}
+function resetForm() {
+  if (!confirm("Clear the whole roster?")) return;
+  manualSet.clear(); loading = true; buildBoxes();
+  ["sanE","actE","sanD","actD","bmy","lpgD","lpgE","total","rBy"].forEach(k => $(k).value = "");
+  loading = false; calc(); changed(); say("", "");
+}
+
+/* ---------- messages ---------- */
+function say(type, text) { const m = $("msg"); m.className = "msg " + type; m.textContent = text; }
+function anim(type) {
+  const a = $("anim"); a.hidden = !(type === "saving" || type === "ok");
+  a.classList.toggle("saved", type === "ok");
+  a.querySelector(".text").textContent = type === "ok" ? "DATA SAVED" : "SUBMITTING...";
+  if (type === "ok") setTimeout(() => a.hidden = true, 2200);
+}
+
+/* ---------- submit ---------- */
+function cdate(v) { if (!v) return ""; const p = v.split("-"); return p.length === 3 ? p[2] + "/" + p[1] : v; }
+function leaveRange(o) { const a = cdate(o.fd), b = cdate(o.td); return a && b && a !== b ? a + "-" + b : (a || b); }
+function flatRows(d) {
+  const out = [], L = d.lists, sec = {
+    p2E:["P2 "+SHIFT_NAME.p2,"ELECTRIC"], p2D:["P2 "+SHIFT_NAME.p2,"DSL"],
+    p3E:["P3 "+SHIFT_NAME.p3,"ELECTRIC"], p3D:["P3 "+SHIFT_NAME.p3,"DSL"],
+    p1E:["P1 "+SHIFT_NAME.p1,"ELECTRIC"], p1D:["P1 "+SHIFT_NAME.p1,"DSL"],
+    rest:["REST","ELECTRIC/DSL"], leave:["CASUALTY","DSL"], other:["OTHER DUTY","DSL"] };
+  LISTS.forEach(id => L[id].filter(filled).forEach((o, i) => {
+    const cas = id === "leave";
+    out.push({
+      section:sec[id][0], side:sec[id][1], sno:i+1, name:o.n, lpg:o.l ? "LPG" : "",
+      remark:cas ? [o.ty || o.r || "", leaveRange(o)].filter(Boolean).join(" ") : (o.r || ""),
+      dates:cas ? (leaveRange(o) || o.d || "") : (o.d || ""),
+      type:cas ? (o.ty || o.t || "") : (o.t || ""),
+      fromDate:cas ? (o.fd || "") : "", toDate:cas ? (o.td || "") : "" });
+  }));
+  return out;
+}
+async function submitToSheet() {
+  const btn = $("submitBtn"), d = collect();
+  if (!d.date) { say("err", "Select roster date first."); return; }
+  if (!d.by) { $("rBy").classList.add("err"); $("rBy").focus(); say("err", "First fill Prepared by"); return; }
+  const badLv = d.lists.leave.filter(o => filled(o) && o.fd && o.td && o.td < o.fd).map(o => o.n.toUpperCase());
+  if (badLv.length) { say("err", "CASUALTY: To date is before From date for " + badLv.join(", ")); return; }
+  const rows = flatRows(d);
+  if (!rows.length) { say("err", "Nothing to submit. Please fill at least one name."); return; }
+  const dup = findDup(d);
+  if (dup.length && !confirm("REPEATED NAME: " + dup.join(", ") + "\n\nSubmit anyway?")) { say("err", "Not submitted. REPEATED NAME: " + dup.join(", ")); return; }
+  const payload = { sheet:SHEET_NAME, action:"durglps", submittedAt:new Date().toLocaleString(),
+    date:dmy(d.date), isoDate:d.date, day:dayName(d.date), preparedBy:d.by, summary:d.sum, rows, raw:JSON.stringify(d) };
+  btn.disabled = true; anim("saving"); say("saving", "Saving...");
+  try {
+    const res = await fetch(SHEET_URL, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify(payload) });
+    const txt = await res.text();
+    let out;
+    try { out = JSON.parse(txt); } catch(_) { throw new Error("Bad reply (" + res.status + "): " + txt.replace(/<[^>]+>/g," ").replace(/\s+/g," ").slice(0,200)); }
+    if (!out || out.status !== "ok") throw new Error((out && out.message) || "error");
+    submitted = true; btn.textContent = "✅ Submitted";
+    DASH = [];   // refresh dashboard next time it is opened
+    anim("ok"); say("ok", "✅ Data saved (" + rows.length + " names)");
+  } catch(e) { anim(""); say("err", "Could not save: " + e.message); }
+  finally { btn.disabled = false; }
+}
+function findDup(d) {
+  const seen = {}, dup = new Set();
+  ["p2E","p2D","p3E","p3D","p1E","p1D"].forEach(id => d.lists[id].filter(filled).forEach(o => {
+    const k = o.n.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (seen[k]) dup.add(o.n.toUpperCase()); seen[k] = 1; }));
+  return [...dup];
+}
+async function reloadRoster() {
+  const d = $("rDate").value; if (!d) { say("err", "Select roster date first."); return; }
+  if (!confirm("Replace what is on screen with the roster saved in Google Sheet for " + dmy(d) + "?")) return;
+  const b = $("reloadBtn"); b.disabled = true; say("saving", "Loading saved roster...");
+  try {
+    const res = await fetch(SHEET_URL + "?action=durglps&date=" + encodeURIComponent(dmy(d)) + "&_=" + Date.now());
+    const out = await res.json();
+    if (!out || out.status !== "ok" || !out.raw) { say("err", "No saved roster found for " + dmy(d) + "."); return; }
+    apply(typeof out.raw === "string" ? JSON.parse(out.raw) : out.raw);
+    submitted = false; $("submitBtn").textContent = "Submit Corrected Data"; changed();
+    say("ok", "Saved roster loaded. Correct it and submit again.");
+  } catch(e) { say("err", "Could not load the saved roster: " + e.message); }
+  finally { b.disabled = false; }
+}
+
+/* ---------- crew list (dropdown names from CREW LIST tab via script) ---------- */
+function fillCrew(names) { CREW = names.slice(); refreshSelects(); calc(); if (typeof mustFill === "function") mustFill(); }
+async function loadCrew() {
+  try { const c = JSON.parse(localStorage.getItem(CREW_KEY)); if (c && c.length) fillCrew(c); } catch(e) {}
+  try {
+    const res = await fetch(SHEET_URL + "?action=crew&_=" + Date.now());
+    const out = await res.json();
+    if (out && out.status === "ok" && out.crew && out.crew.length) {
+      fillCrew(out.crew);
+      try { localStorage.setItem(CREW_KEY, JSON.stringify(out.crew)); } catch(e) {}
+    }
+  } catch(e) {}
+}
+
+/* ---------- tabs ---------- */
+function showTab(t) {
+  $("viewRoster").hidden = t !== "roster";
+  $("viewDash").hidden = t !== "dash";
+  $("viewBio").hidden = t !== "bio";
+  $("viewMuster").hidden = t !== "muster";
+  $("tabM").classList.toggle("on", t === "muster");
+  if (t === "muster") { mustFill(); mustRestore(); }
+  $("tabR").classList.toggle("on", t === "roster");
+  $("tabD").classList.toggle("on", t === "dash");
+  $("tabB").classList.toggle("on", t === "bio");
+  if (t === "dash" && !DASH.length && !dashLoading) loadDash();
+  if (t === "bio" && !BIO.rows.length && !bioLoading) loadBio();
+}
+
+/* ---------- dashboard ---------- */
+let DASH = [], SUMS = [], dashLoading = false, VIEW = [], SHOW_TOT = false, SHOW_REST = false;
+/* days whose summary (SAN / ACT / BMY / LPG / TOTAL) did not come with the dashboard data: read it from the saved roster of that date */
+const RAWSUM = {};
+async function loadRawSums() {
+  const keys = ["sanE","actE","sanD","actD","bmy","lpgD","lpgE","total"];
+  const have = new Set(SUMS.filter(s => s && s.sum && keys.some(k => parseInt(s.sum[k], 10))).map(s => s.iso));
+  const need = [...new Set(DASH.map(r => r.iso))].filter(i => i && !have.has(i));
+  for (let i = 0; i < need.length; i += 6) {
+    await Promise.all(need.slice(i, i + 6).map(async iso => {
+      try {
+        if (!RAWSUM[iso]) {
+          const res = await fetch(SHEET_URL + "?action=durglps&date=" + encodeURIComponent(dmy(iso)) + "&_=" + Date.now());
+          const out = await res.json();
+          if (out && out.status === "ok" && out.raw) { const raw = typeof out.raw === "string" ? JSON.parse(out.raw) : out.raw; if (raw && raw.sum) RAWSUM[iso] = raw.sum; }
+        }
+        if (RAWSUM[iso]) { SUMS = SUMS.filter(s => s.iso !== iso); SUMS.push({ iso, sum:RAWSUM[iso] }); }
+      } catch(e) {}
+    }));
+  }
+}
+/* day summaries: saved summary from the sheet; if a day has none (or all zero), work it out from the name rows */
+function getSums(f, t) {
+  const by = {}, grp = {};
+  SUMS.forEach(s => { if (s && s.iso) by[s.iso] = { iso:s.iso, sum:s.sum || {} }; });
+  DASH.forEach(r => (grp[r.iso] = grp[r.iso] || []).push(r));
+  const num = v => parseInt(v, 10) || 0;
+  Object.keys(grp).forEach(iso => {
+    const c = (by[iso] && by[iso].sum) || {};
+    const R = grp[iso], duty = r => /^P[123]$/.test(r.key), E = r => r.side === "ELECTRIC", D = r => r.side === "DSL";
+    const calc = {
+      actE:R.filter(r => duty(r) && E(r)).length,
+      actD:R.filter(r => duty(r) && D(r)).length + R.filter(r => r.key === "CASUALTY").length,
+      bmy:R.filter(r => duty(r) && /BMY/i.test(r.remark)).length,
+      lpgE:R.filter(r => duty(r) && E(r) && (/LPG/i.test(r.remark) || /LPG/i.test(r.lpg || ""))).length,
+      lpgD:R.filter(r => duty(r) && D(r) && (/LPG/i.test(r.remark) || /LPG/i.test(r.lpg || ""))).length
+    };
+    const o = { sanE:c.sanE || "", sanD:c.sanD || "" };
+    ["actE","actD","bmy"].forEach(k => o[k] = num(c[k]) || calc[k]);
+    ["lpgD","lpgE"].forEach(k => o[k] = num(c[k]) || calc[k]);
+    o.total = num(c.total) || (o.actE + o.actD + o.bmy + o.lpgD + o.lpgE);
+    by[iso] = { iso, sum:o };
+  });
+  return Object.values(by).filter(s => (!f || s.iso >= f) && (!t || s.iso <= t));
+}
+function restList() {
+  const f = $("fFrom").value, t = $("fTo").value, nm = $("fName").value, sd = $("fSide").value,
+        dy = $("fDay").value, tx = $("fText").value.trim().toUpperCase();
+  return DASH.filter(r => r.key === "REST" && (!f || r.iso >= f) && (!t || r.iso <= t) && (!nm || r.name === nm) &&
+    (!sd || r.side === sd) && (!dy || r.day === dy) && (!tx || (r.name + " " + r.remark).toUpperCase().includes(tx)))
+    .sort((a, b) => b.iso.localeCompare(a.iso) || a.name.localeCompare(b.name));
+}
+function crewList() {
+  const f = $("fFrom").value, t = $("fTo").value, nm = $("fName").value, sd = $("fSide").value,
+        dy = $("fDay").value, tx = $("fText").value.trim().toUpperCase();
+  return DASH.filter(r => (!f || r.iso >= f) && (!t || r.iso <= t) && (!nm || r.name === nm) &&
+    (!sd || r.side === sd) && (!dy || r.day === dy) && (!tx || (r.name + " " + r.remark).toUpperCase().includes(tx)));
+}
+function toggleRest() { SHOW_REST = !SHOW_REST; renderDash(); if (SHOW_REST) $("restBox").scrollIntoView({ behavior:"smooth", block:"start" }); }
+function toggleTot() { SHOW_TOT = !SHOW_TOT; renderDash(); if (SHOW_TOT) $("totBox").scrollIntoView({ behavior:"smooth", block:"start" }); }
+const SHIFT_ORDER = { "P2":1, "P3":2, "P1":3, "REST":4, "CASUALTY":5, "OTHER DUTY":6 };
+function dmsg(type, text) { const m = $("dmsg"); m.className = "msg " + type; m.textContent = text; }
+async function loadDash() {
+  dashLoading = true; dmsg("saving", "Loading data...");
+  try {
+    const res = await fetch(SHEET_URL + "?action=dash&_=" + Date.now());
+    const txt = await res.text();
+    let out; try { out = JSON.parse(txt); } catch(_) { throw new Error("Bad reply (" + res.status + ")"); }
+    if (!out || out.status !== "ok") throw new Error((out && out.message) || "error");
+    if (!out.rows) throw new Error("Script not updated. Add the dashboard code to Code.gs and deploy a New version.");
+    // OTHER DUTY is counted together with CASUALTY
+    DASH = out.rows.map(r => r.key === "OTHER DUTY" ? Object.assign({}, r, { key:"CASUALTY", shift:"CASUALTY (OTHER DUTY)" }) : r);
+    SUMS = out.sums || [];
+    fillFilters(); renderDash();
+    dmsg("ok", DASH.length + " entries loaded");
+    await loadRawSums(); renderDash();
+  } catch(e) { dmsg("err", "Could not load data: " + e.message); }
+  finally { dashLoading = false; }
+}
+function fillFilters() {
+  const cur = $("fName").value;
+  const names = [...new Set(DASH.map(r => r.name))].sort((a, b) => a.localeCompare(b));
+  $("fName").innerHTML = '<option value="">All</option>' + names.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join("");
+  if (names.includes(cur)) $("fName").value = cur;
+}
+function clearFilters() {
+  ["fFrom","fTo","fName","fShift","fSide","fDay","fText"].forEach(id => $(id).value = "");
+  renderDash();
+}
+function renderDash() {
+  const f = $("fFrom").value, t = $("fTo").value, nm = $("fName").value, sh = $("fShift").value,
+        sd = $("fSide").value, dy = $("fDay").value, tx = $("fText").value.trim().toUpperCase();
+  VIEW = DASH.filter(r =>
+    (!f || r.iso >= f) && (!t || r.iso <= t) && (!nm || r.name === nm) && (!sh || r.key === sh) &&
+    (!sd || r.side === sd) && (!dy || r.day === dy) &&
+    (!tx || (r.name + " " + r.remark).toUpperCase().includes(tx))
+  ).sort((a, b) => b.iso.localeCompare(a.iso) || (SHIFT_ORDER[a.key] - SHIFT_ORDER[b.key]) || a.name.localeCompare(b.name));
+
+  const days = new Set(VIEW.map(r => r.iso)).size;
+  const duty = VIEW.filter(r => /^P[123]$/.test(r.key)).length;
+  const lpg = VIEW.filter(r => /LPG/i.test(r.remark)).length, bmy = VIEW.filter(r => /BMY/i.test(r.remark)).length;
+  const CR = crewList(), totUtil = CR.length;
+  $("dCards").innerHTML =
+    '<div class="stat click' + (SHOW_TOT ? ' act' : '') + '" onclick="toggleTot()" title="Click to show / hide date wise total"><b>' + totUtil + '</b><span>TOTAL LPS / LPG UTILIZED (click)</span></div>' +
+    '<div class="stat"><b>' + duty + '</b><span>Shift duties (P1/P2/P3)</span></div>' +
+    '<div class="stat click' + (SHOW_REST ? ' act' : '') + '" onclick="toggleRest()" title="Click to show / hide names in REST"><b>' + restList().length + '</b><span>REST (click)</span></div>' +
+    '<div class="stat"><b>' + bmy + '</b><span>BMY LPS</span></div>' +
+    '<div class="stat click' + (sh === "CASUALTY" ? ' act' : '') + '" onclick="pickShift(\'CASUALTY\')" title="Click to show / hide casualty list"><b>' + casCount() + '</b><span>CASUALTY + OTHER DUTY (click)</span></div>';
+  renderPies(f, t);
+  $("totBox").hidden = !SHOW_TOT;
+  $("restBox").hidden = !SHOW_REST;
+  const RL = restList();
+  $("tRest").innerHTML = '<tr><th>Date</th><th>Day</th><th>Name</th><th>Remark</th></tr>' +
+    (RL.map(r => '<tr><td>' + esc(r.date) + '</td><td>' + esc(r.day) + '</td><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.remark) + '</td></tr>').join("") || '<tr><td colspan="4">No data</td></tr>');
+  const G = {};
+  CR.forEach(r => { const o = G[r.iso] || (G[r.iso] = { iso:r.iso, date:r.date, day:r.day, sh:0, rest:0, cas:0 });
+    if (/^P[123]$/.test(r.key)) o.sh++; else if (r.key === "REST") o.rest++; else o.cas++; });
+  const GL = Object.values(G).sort((x, y) => y.iso.localeCompare(x.iso)), sum = k => GL.reduce((q, o) => q + o[k], 0);
+  $("tTotal").innerHTML = '<tr><th>Date</th><th>Day</th><th class="c">Shift (P1/P2/P3)</th><th class="c">Rest</th><th class="c">Casualty + Other duty</th><th class="c">TOTAL CREW</th></tr>' +
+    (GL.map(o => '<tr><td>' + esc(o.date) + '</td><td>' + esc(o.day) + '</td><td class="c">' + o.sh + '</td><td class="c">' + o.rest + '</td><td class="c">' + o.cas + '</td><td class="c"><b>' + (o.sh + o.rest + o.cas) + '</b></td></tr>').join("") || '<tr><td colspan="6">No data</td></tr>') +
+    (GL.length ? '<tr><td colspan="2"><b>TOTAL</b></td><td class="c"><b>' + sum("sh") + '</b></td><td class="c"><b>' + sum("rest") + '</b></td><td class="c"><b>' + sum("cas") + '</b></td><td class="c"><b>' + CR.length + '</b></td></tr>' : '');
+
+  // person wise
+  const P = {};
+  VIEW.forEach(r => {
+    const o = P[r.name] || (P[r.name] = { n:r.name, tot:0, P2:0, P3:0, P1:0, REST:0, CASUALTY:0 });
+    o.tot++; o[r.key]++;
+  });
+  const pl = Object.values(P).sort((a, b) => b.tot - a.tot || a.n.localeCompare(b.n));
+  $("tPerson").innerHTML = '<tr><th>Name</th><th class="c">Total</th><th class="c">P2</th><th class="c">P3</th><th class="c">P1</th><th class="c">Rest</th><th class="c">Casualty / Other</th></tr>' +
+    (pl.map(o => '<tr><td class="nm"><a onclick="pickName(this.dataset.n)" data-n="' + esc(o.n) + '">' + esc(o.n) + '</a></td><td class="c"><b>' + o.tot + '</b></td><td class="c">' + o.P2 + '</td><td class="c">' + o.P3 +
+      '</td><td class="c">' + o.P1 + '</td><td class="c">' + o.REST + '</td><td class="c">' + o.CASUALTY + '</td></tr>').join("") ||
+      '<tr><td colspan="7">No data</td></tr>');
+
+  // detail
+  const shown = VIEW.slice(0, 1000);
+  $("tDetail").innerHTML = '<tr><th>Date</th><th>Day</th><th>Shift</th><th>Side</th><th>Name</th><th>Remark</th></tr>' +
+    (shown.map(r => '<tr><td>' + esc(r.date) + '</td><td>' + esc(r.day) + '</td><td>' + esc(r.shift) + '</td><td>' + esc(r.side) + '</td><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.remark) + '</td></tr>').join("") ||
+      '<tr><td colspan="6">No data</td></tr>') +
+    (VIEW.length > 1000 ? '<tr><td colspan="6">Showing first 1000 of ' + VIEW.length + ' rows. Use filters or Export CSV.</td></tr>' : '');
+}
+/* ---------- pie charts (plain SVG, no library) ---------- */
+const PIE_COL = ["#1f4e8c","#e08a00","#2e7d32","#c0392b","#6a3fb5","#6c757d"];
+function drawPie(id, items, hideTotal) {
+  const el = $(id), list = items.filter(i => i.v > 0), tot = list.reduce((a, i) => a + i.v, 0);
+  if (!tot) { el.innerHTML = '<div class="note">No data</div>'; return; }
+  const R = 92; let ang = -Math.PI / 2, svg = '<svg viewBox="0 0 200 200" class="pie">';
+  list.forEach((it, k) => {
+    const col = PIE_COL[k % PIE_COL.length], a2 = ang + 2 * Math.PI * it.v / tot, mid = (ang + a2) / 2;
+    it.c = col;
+    if (list.length === 1) svg += '<circle cx="100" cy="100" r="' + R + '" fill="' + col + '"><title>' + esc(it.l) + ': ' + it.v + '</title></circle>';
+    else {
+      const x1 = 100 + R * Math.cos(ang), y1 = 100 + R * Math.sin(ang), x2 = 100 + R * Math.cos(a2), y2 = 100 + R * Math.sin(a2);
+      svg += '<path d="M100,100 L' + x1.toFixed(2) + ',' + y1.toFixed(2) + ' A' + R + ',' + R + ' 0 ' + (a2 - ang > Math.PI ? 1 : 0) + ' 1 ' + x2.toFixed(2) + ',' + y2.toFixed(2) +
+             ' Z" fill="' + col + '" stroke="#fff" stroke-width="2"><title>' + esc(it.l) + ': ' + it.v + '</title></path>';
+    }
+    if (it.v / tot >= 0.06 || list.length === 1)
+      svg += '<text x="' + (100 + 60 * Math.cos(mid)).toFixed(1) + '" y="' + (100 + 60 * Math.sin(mid)).toFixed(1) +
+             '" fill="#fff" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="middle">' + it.v + '</text>';
+    ang = a2;
+  });
+  svg += '</svg>';
+  const leg = list.map(it => '<div><i style="background:' + it.c + '"></i>' + esc(it.l) + ' - <b>' + it.v + '</b> (' + Math.round(it.v * 100 / tot) + '%)</div>').join("");
+  el.innerHTML = '<div class="pwrap">' + svg + '<div class="leg">' + leg + '' + (hideTotal ? '' : '<div style="margin-top:8px;color:#0b2a4e">Total: ' + tot + '</div>') + '</div></div>';
+}
+function renderPies(f, t) {
+  const S = getSums(f, t);
+  const n = k => S.reduce((a, s) => a + (parseInt((s.sum || {})[k], 10) || 0) + (k === "total" && !parseInt((s.sum || {}).total, 10) ? ["actE","actD","bmy","lpgD","lpgE"].reduce((b, x) => b + (parseInt((s.sum || {})[x], 10) || 0), 0) : 0), 0);
+  drawPie("pie1", [
+    { l:"SAN ELECT", v:n("sanE") }, { l:"ACT ELECT", v:n("actE") }, { l:"SAN DSL", v:n("sanD") },
+    { l:"ACT DSL", v:n("actD") }, { l:"BMY LPS", v:n("bmy") }, { l:"LPG", v:n("lpgD") + n("lpgE") }
+  ], true);
+  $("pie1n").textContent = S.length + " day(s)  |  LPG DSL " + n("lpgD") + "  |  LPG ELECT " + n("lpgE") + "  |  TOTAL " + n("total") + "  (follows the date filters)";
+  const c = { P2:0, P3:0, P1:0, REST:0, CASUALTY:0 };
+  VIEW.forEach(r => { if (c[r.key] != null) c[r.key]++; });
+  drawPie("pie2", [
+    { l:"P2 06:00-14:00", v:c.P2 }, { l:"P3 14:00-22:00", v:c.P3 }, { l:"P1 22:00-06:00", v:c.P1 },
+    { l:"REST", v:c.REST }, { l:"CASUALTY + OTHER DUTY", v:c.CASUALTY }
+  ]);
+}
+/* casualty count: follows all filters except the shift filter */
+function casCount() {
+  const f = $("fFrom").value, t = $("fTo").value, nm = $("fName").value, sd = $("fSide").value,
+        dy = $("fDay").value, tx = $("fText").value.trim().toUpperCase();
+  return DASH.filter(r => r.key === "CASUALTY" && (!f || r.iso >= f) && (!t || r.iso <= t) && (!nm || r.name === nm) &&
+    (!sd || r.side === sd) && (!dy || r.day === dy) && (!tx || (r.name + " " + r.remark).toUpperCase().includes(tx))).length;
+}
+function pickShift(k) { $("fShift").value = ($("fShift").value === k) ? "" : k; renderDash(); $("tDetail").scrollIntoView({ behavior:"smooth", block:"start" }); }
+function pickName(n) { $("fName").value = n; renderDash(); }
+function exportCSV() {
+  if (!VIEW.length) { dmsg("err", "Nothing to export."); return; }
+  const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const lines = [["Date","Day","Shift","Side","Name","Remark"].map(q).join(",")]
+    .concat(VIEW.map(r => [r.date, r.day, r.shift, r.side, r.name, r.remark].map(q).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type:"text/csv;charset=utf-8" }));
+  a.download = "LPS_DASHBOARD.csv"; a.click();
+}
+
+/* ---------- PDF ---------- */
+function generatePDF() {
+  if (!window.jspdf) { say("err", "PDF library not loaded. Check internet."); return; }
+  const d = collect(), L = d.lists, doc = new window.jspdf.jsPDF({ unit:"mm", format:"a4" });
+  const RED = [209,0,0], BLUE = [157,195,230], BLUEL = [189,215,238], GREY = [191,191,191];
+  const C = (t, o) => Object.assign({ content:t || "" }, o || {});
+  const sec = (t, fill) => C(t, { head:true, colSpan:2, styles:{ halign:"center", textColor:RED, fontStyle:"bold", fillColor:fill || [255,255,255], fontSize:12 } });
+  const body = [];
+  body.push([C("LPS   ROSTER   DURG   " + dmy(d.date, ".") + "   " + dayName(d.date), { colSpan:4, styles:{ halign:"center", fontStyle:"bold", fontSize:17, fillColor:[255,255,0], cellPadding:3 } })]);
+  body.push([sec("DURG     ELECTRIC", BLUE), sec("DURG     DSL", GREY)]);
+  const dutyCell = (o, side) => {
+    const f = o && o.l ? { fillColor: side === "e" ? BLUEL : GREY } : {};
+    const nm = o ? o.n.toUpperCase() + (o.l && !/LPG/i.test(o.r || "") ? "" : "") : "";
+    return [C(nm, { styles:Object.assign({ fontStyle:"bold", halign:"left" }, f) }), C(o && o.r ? (o.l && !/LPG/i.test(o.r) ? o.r.toUpperCase() + " LPG" : o.r.toUpperCase()) : (o && o.l ? "LPG" : ""), { styles:Object.assign({ fontStyle:"bold", halign:"center" }, f) })];
+  };
+  ["p2","p3","p1"].forEach(s => {
+    body.push([sec(SHIFT_NAME[s]), sec(SHIFT_NAME[s] + " /DSL")]);
+    const e = L[s+"E"].filter(filled), dd = L[s+"D"].filter(filled), n = Math.max(e.length, dd.length, 1);
+    for (let i = 0; i < n; i++) body.push([...dutyCell(e[i], "e"), ...dutyCell(dd[i], "d")]);
+  });
+  body.push([sec("REST"), sec("CASUALTY")]);
+  const rs = L.rest.filter(filled), lv = L.leave.filter(filled), nR = Math.max(rs.length, lv.length, 1);
+  for (let i = 0; i < nR; i++) {
+    const r = rs[i], l = lv[i];
+    body.push([C(r ? r.n.toUpperCase() : "", { styles:{ fontStyle:"bold", halign:"left" } }), C(r ? (r.r || "").toUpperCase() : "", { styles:{ fontStyle:"bold", halign:"center" } }),
+      C(l ? l.n.toUpperCase() : "", { styles:{ fontStyle:"bold", fontSize:7.5, halign:"left" } }), C(l ? [leaveRange(l) || l.d, l.ty || l.t || l.r].filter(Boolean).join("  ").toUpperCase() : "", { styles:{ fontSize:7.5, halign:"center" } })]);
+  }
+  const s = d.sum, pad = v => String(v || "");
+  const left = [
+    ["SAN ELECT  -  " + pad(s.sanE) + "        ACT  -  " + pad(s.actE), null],
+    ["SAN DSL     -  " + pad(s.sanD) + "        ACT  -  " + pad(s.actD), null],
+    ["BMY LPS  -  " + pad(s.bmy), null],
+    ["LPG  DSL   " + L.p2D.concat(L.p3D, L.p1D).filter(o => o.l && filled(o)).map(o => o.n.toUpperCase()).join(", ") + "  -  " + pad(s.lpgD), GREY],
+    ["LPG  ELECT   " + L.p2E.concat(L.p3E, L.p1E).filter(o => o.l && filled(o)).map(o => o.n.toUpperCase()).join(", ") + "  -  " + pad(s.lpgE), BLUEL],
+    ["TOTAL  -  " + pad(s.total), null, true]
+  ];
+  const right = [[C("OTHER DUTY", { head:true, colSpan:2, styles:{ halign:"center", textColor:RED, fontStyle:"bold", fontSize:12 } })]];
+  L.other.filter(filled).forEach(o => right.push([C(o.n.toUpperCase(), { styles:{ fontSize:8, halign:"left" } }), C((o.r || "").toUpperCase(), { styles:{ halign:"center", fontSize:8 } })]));
+  const nB = Math.max(left.length, right.length);
+  for (let i = 0; i < nB; i++) {
+    const l = left[i], r = right[i];
+    const lc = l ? C(l[0], { colSpan:2, styles:{ halign:"left", fontStyle:"bold", fillColor:l[1] || [255,255,255], textColor:l[2] ? RED : [0,0,0], fontSize:l[2] ? 12 : 9 } }) : C("", { colSpan:2 });
+    body.push([lc, ...(r || [C("", { colSpan:2 })])]);
+  }
+  const rowH = Math.min(15, Math.max(6, 266 / body.length));
+  doc.autoTable({
+    body, startY:10, margin:{ left:10, right:10 }, theme:"grid",
+    styles:{ fontSize:9, cellPadding:1.5, lineColor:[40,40,40], lineWidth:0, textColor:[0,0,0], minCellHeight:rowH, halign:"center", valign:"middle", font:"times" },
+    columnStyles:{ 0:{ cellWidth:57 }, 1:{ cellWidth:38 }, 2:{ cellWidth:57 }, 3:{ cellWidth:38 } },
+    didDrawCell: h => {
+      const c = h.cell, i = h.column.index, span = c.colSpan || 1;
+      doc.setDrawColor(40, 40, 40); doc.setLineWidth(0.2);
+      doc.line(c.x, c.y, c.x + c.width, c.y);
+      doc.line(c.x, c.y + c.height, c.x + c.width, c.y + c.height);
+      if (i === 0 || i === 2) doc.line(c.x, c.y, c.x, c.y + c.height);
+      if (i + span > 3) doc.line(c.x + c.width, c.y, c.x + c.width, c.y + c.height);
+    }
+  });
+  const y = doc.lastAutoTable.finalY + 6;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+  doc.text("Prepared by: " + (d.by || ""), 10, Math.min(y, 288));
+  doc.save("LPS_ROSTER_DURG_" + (dmy(d.date, "-") || "draft") + ".pdf");
+}
+
+/* ---------- crew bio data (all columns of the CREW LIST sheet) ---------- */
+const BIO_KEY = "durg_lps_bio_v1";
+let BIO = { h:[], rows:[] }, bioLoading = false;
+function bmsg(type, text) { const m = $("bmsg"); m.className = "msg " + type; m.textContent = text; }
+function bioNameCol() { return BIO.h.length > 1 ? 1 : 0; }   /* crew name = column B of CREW LIST */
+function bioFill() {
+  const sel = $("bSel"), cur = sel.value, c = bioNameCol();
+  const items = BIO.rows.map((r, i) => [String(r[c] == null ? "" : r[c]).trim(), i]).filter(x => x[0]);
+  sel.innerHTML = '<option value="">-- Select crew name (' + items.length + ') --</option>' +
+    items.map(x => '<option value="' + x[1] + '">' + esc(x[0]) + '</option>').join("");
+  if (cur && sel.querySelector('option[value="' + cur + '"]')) sel.value = cur;
+  const cs = $("bCol"), cc = cs.value;
+  cs.innerHTML = '<option value="">-- Select data type --</option><option value="CAS">CASUALTY</option>' +
+    BIO.h.map((h, k) => (k === 0 || k === c) ? "" : '<option value="' + k + '">' + esc(bioHead(h, k)) + '</option>').join("");
+  if (cc !== "" && cs.querySelector('option[value="' + cc + '"]')) cs.value = cc;
+  bioShow();
+}
+function bioVal(v) {
+  v = String(v == null ? "" : v).trim();
+  if (!v) return '<span style="color:#999;font-size:14px;font-weight:600;text-transform:none;letter-spacing:0">—</span>';
+  if (/^https?:\/\//i.test(v)) return '<a href="' + esc(v) + '" target="_blank" rel="noopener">' + esc(v) + '</a>';
+  return esc(v);
+}
+/* Column headings of CREW LIST (column 1 to 14). Edit the names here if needed.
+   A heading typed in row 1 of the sheet is used first; this list is used when the sheet heading is empty. */
+const BIO_LABELS = ["S.NO","NAME","DESIGNATION","PME DUE","PME DONE","SAFETY CAMP DUE","SAFETY CAMP DONE","REFRESHER DUE","REFRESHER DONE","MEDICAL DUE","MEDICAL DONE","LAST PME","LAST REFRESHER","REMARKS"];
+function bioHead(h, k) { h = String(h == null ? "" : h).trim(); return h || BIO_LABELS[k] || ("Column " + (k + 1)); }
+/* ----- CASUALTY details of crew (from the CASUALTY section of saved rosters) ----- */
+const CAS_ORDER = ["LAP","CL","RMC","RMS","PMC","SICK","ABSENT","LWP","NH"];
+let CASDATA = null, casToken = 0;
+async function casBuild(show) {
+  if (CASDATA) return CASDATA;
+  if (dashLoading) await new Promise(r => { const i = setInterval(() => { if (!dashLoading) { clearInterval(i); r(); } }, 200); });
+  if (!DASH.length) await loadDash();
+  const dates = [...new Set(DASH.filter(r => r.key === "CASUALTY").map(r => r.iso))].sort();
+  for (let i = 0; i < dates.length; i += 6) {
+    show("Reading casualty details from saved rosters... " + Math.min(i + 6, dates.length) + " / " + dates.length);
+    await Promise.all(dates.slice(i, i + 6).map(mustLoadRaw));
+  }
+  const P = {};
+  dates.forEach(D => {
+    const raw = RAWFULL[D]; if (!raw || !raw.lists) return;
+    (raw.lists.leave || []).forEach(o => {
+      const e = casEntry(o, D); if (!e) return;
+      const p = P[e.n] || (P[e.n] = { T:{} }), set = p.T[e.ty] || (p.T[e.ty] = new Set());
+      let n = 0; for (let d = e.f; d <= e.t && n < 400; d = isoAdd(d, 1), n++) set.add(d);
+    });
+  });
+  const out = {};
+  Object.keys(P).forEach(k => {
+    out[k] = { T:{}, days:0 };
+    Object.keys(P[k].T).forEach(ty => {
+      const ds = [...P[k].T[ty]].sort(), rg = [];
+      ds.forEach(d => { const last = rg[rg.length - 1]; if (last && isoAdd(last.t, 1) === d) { last.t = d; last.n++; } else rg.push({ f:d, t:d, n:1 }); });
+      out[k].T[ty] = { ranges:rg, days:ds.length }; out[k].days += ds.length;
+    });
+  });
+  CASDATA = { P:out, rosters:dates.length };
+  return CASDATA;
+}
+function casPick(i) { $("bSel").value = i; bioShow(); window.scrollTo({ top:0, behavior:"smooth" }); }
+async function bioCasualty() {
+  const tok = ++casToken, out = $("bOut"), show = m => { if (tok === casToken) out.innerHTML = '<div class="note">' + esc(m) + '</div>'; };
+  show("Reading casualty details from saved rosters...");
+  let D; try { D = await casBuild(show); } catch (e) { show("Could not read casualty details: " + e.message); return; }
+  if (tok !== casToken) return;
+  const c = bioNameCol(), si = $("bSel").value, ord = ty => { const i = CAS_ORDER.indexOf(ty); return i < 0 ? 99 : i; };
+  if (si !== "" && BIO.rows[si]) {                                            /* one crew member */
+    const name = String(BIO.rows[si][c] || "").trim(), p = D.P[nkey(name)];
+    if (!p) { out.innerHTML = '<div class="bhead">' + esc(name) + ' - CASUALTY DETAILS</div><div class="note" style="font-size:14px;margin-top:10px">No casualty entries found in the ' + D.rosters + ' saved roster(s) read.</div>'; return; }
+    const types = Object.keys(p.T).sort((a, b) => ord(a) - ord(b) || a.localeCompare(b));
+    const chips = types.map(ty => '<span class="chip">' + esc(ty) + ' - ' + p.T[ty].days + ' day(s)</span>').join("");
+    const rows = []; types.forEach(ty => p.T[ty].ranges.forEach(r => rows.push({ ty, r })));
+    rows.sort((a, b) => b.r.f.localeCompare(a.r.f));
+    out.innerHTML = '<div class="bhead">' + esc(name) + ' - CASUALTY DETAILS &nbsp; (total ' + p.days + ' day(s))</div><div class="chips">' + chips + '</div>' +
+      '<div class="tw" style="max-height:none"><table class="btab lst"><tr><th>Type</th><th>From</th><th>To</th><th>Days</th></tr>' +
+      rows.map(x => '<tr><td><b>' + esc(x.ty) + '</b></td><td>' + dmy(x.r.f, ".") + '</td><td>' + dmy(x.r.t, ".") + '</td><td>' + x.r.n + '</td></tr>').join("") + '</table></div>' +
+      '<div class="note">Taken from the CASUALTY section of ' + D.rosters + ' saved roster(s); the same leave listed on several days is counted once.</div>';
+    return;
+  }
+  const idx = {}; BIO.rows.forEach((r, i) => { const n = nkey(r[c]); if (n && idx[n] === undefined) idx[n] = i; });
+  const nm = {}; BIO.rows.forEach(r => { nm[nkey(r[c])] = String(r[c] || "").trim(); });
+  const keys = Object.keys(D.P).sort((a, b) => (nm[a] || a).localeCompare(nm[b] || b));
+  const others = k => Object.keys(D.P[k].T).filter(t => CAS_ORDER.indexOf(t) < 0).reduce((q, t) => q + D.P[k].T[t].days, 0);
+  const head = '<tr><th>Name</th>' + CAS_ORDER.map(t => '<th class="c">' + t + '</th>').join("") + '<th class="c">Other</th><th class="c">Total days</th></tr>';
+  const body = keys.map(k => '<tr><td class="nm">' + (idx[k] !== undefined ? '<a onclick="casPick(' + idx[k] + ')" style="color:var(--accent);cursor:pointer;text-decoration:underline;font-weight:700">' + esc(nm[k]) + '</a>' : esc(nm[k] || k)) + '</td>' +
+    CAS_ORDER.map(t => '<td class="c">' + (D.P[k].T[t] ? D.P[k].T[t].days : "-") + '</td>').join("") + '<td class="c">' + (others(k) || "-") + '</td><td class="c"><b>' + D.P[k].days + '</b></td></tr>').join("");
+  out.innerHTML = '<div class="bhead">CASUALTY - all crew (days)</div><div class="tw" style="max-height:none;margin-top:8px"><table class="dt">' + head + (body || '<tr><td colspan="12">No casualty entries found</td></tr>') + '</table></div>' +
+    '<div class="note">Select a crew name above (or click a name) to see his date-wise details. Read from ' + D.rosters + ' saved roster(s).</div>';
+}
+function bioDate(v) { const m = String(v || "").trim().match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/); if (!m) return null; const d = new Date(+m[3], +m[2] - 1, +m[1]); return isNaN(d) ? null : d; }
+function bioPick(i) { $("bCol").value = ""; $("bSel").value = i; bioShow(); window.scrollTo({ top:0, behavior:"smooth" }); }
+function bioColList(k) {
+  const out = $("bOut"), c = bioNameCol(), title = bioHead(BIO.h[k], k), isDue = /DUE/i.test(title);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const L = BIO.rows.map((r, i) => ({ i, name:String(r[c] == null ? "" : r[c]).trim(), desg:String(r[2] == null ? "" : r[2]).trim(), v:String(r[k] == null ? "" : r[k]).trim() }))
+    .filter(o => o.name).map(o => { o.d = bioDate(o.v); return o; });
+  L.sort((a, b) => (a.d && b.d) ? a.d - b.d : a.d ? -1 : b.d ? 1 : a.name.localeCompare(b.name));
+  let ov = 0, sn = 0;
+  const rows = L.map((o, n) => {
+    let st = "";
+    if (isDue && o.d) {
+      const days = Math.round((o.d - today) / 86400000);
+      if (days < 0) { st = '<span class="ovd">OVERDUE ' + (-days) + ' d</span>'; ov++; }
+      else if (days <= 30) { st = '<span class="soon">Due in ' + days + ' d</span>'; sn++; }
+      else st = '<span class="okd">' + days + ' d left</span>';
+    }
+    return '<tr><td>' + (n + 1) + '</td><td><a class="pn" onclick="bioPick(' + o.i + ')">' + esc(o.name) + '</a></td><td>' + esc(o.desg) + '</td><td><b>' + (o.v ? esc(o.v) : "—") + '</b></td>' + (isDue ? '<td>' + st + '</td>' : '') + '</tr>';
+  }).join("");
+  out.innerHTML = '<div class="bhead">' + esc(title) + ' — ' + L.length + ' crew' + (isDue ? ' &nbsp;|&nbsp; Overdue: ' + ov + ' &nbsp;|&nbsp; Within 30 days: ' + sn : '') + '</div>' +
+    '<div class="tw" style="max-height:none"><table class="btab lst"><tr><th>S.No</th><th>Crew name</th><th>Designation</th><th>' + esc(title) + '</th>' + (isDue ? '<th>Status</th>' : '') + '</tr>' + rows + '</table></div>' +
+    '<div class="note">Sorted by date (earliest first). Click a name to see that crew member\'s full details.</div>';
+}
+function bioShow() {
+  const out = $("bOut"), i = $("bSel").value, col = $("bCol").value;
+  if (col === "CAS") { bioCasualty(); return; }
+  if (col !== "") { bioColList(+col); return; }
+  if (i === "" || !BIO.rows[i]) { out.innerHTML = ""; return; }
+  const r = BIO.rows[i], c = bioNameCol();
+  out.innerHTML = '<div class="bhead">' + esc(r[c]) + '</div><div class="tw" style="max-height:none"><table class="btab">' +
+    BIO.h.map((h, k) => '<tr><th>' + esc(bioHead(h, k)) + '</th><td>' + bioVal(r[k]) + '</td></tr>').join("") + '</table></div>';
+}
+async function loadBio() {
+  Object.keys(RAWFULL).forEach(k => delete RAWFULL[k]); CASDATA = null; DASH = [];
+  try { const c = JSON.parse(localStorage.getItem(BIO_KEY)); if (c && c.rows && c.rows.length && !BIO.rows.length) { BIO = c; bioFill(); } } catch(e) {}
+  bioLoading = true; bmsg("saving", "Loading crew details...");
+  try {
+    const res = await fetch(SHEET_URL + "?action=crewbio&_=" + Date.now());
+    const txt = await res.text();
+    let out; try { out = JSON.parse(txt); } catch(_) { throw new Error("Bad reply (" + res.status + ")"); }
+    if (!out || out.status !== "ok") throw new Error((out && out.message) || "error");
+    if (!out.headers || !out.rows) throw new Error("Script not updated. Add the crewbio code to Code.gs and deploy a New version.");
+    BIO = { h:out.headers, rows:out.rows };
+    try { localStorage.setItem(BIO_KEY, JSON.stringify(BIO)); } catch(e) {}
+    bioFill(); bmsg("ok", BIO.rows.length + " crew loaded");
+  } catch(e) { bmsg("err", "Could not load crew details: " + e.message + (BIO.rows.length ? " (showing saved copy)" : "")); }
+  finally { bioLoading = false; }
+}
+
+/* ---------- muster ---------- */
+const MUST = { names:[], res:null };
+const pad2 = n => String(n).padStart(2, "0");
+const isoOf = d => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+const parseIso = v => { const p = v.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); };
+function mmsg(type, text) { const m = $("mmsg"); m.className = "msg " + type; m.textContent = text; }
+function mustNames() {
+  if (CREW.length) return CREW.slice();
+  const c = bioNameCol();
+  return BIO.rows.map(r => String(r[c] == null ? "" : r[c]).trim()).filter(Boolean);
+}
+function mustOpts(list) { return '<option value=""></option>' + list.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join(""); }
+function mustFill() {
+  const list = mustNames(), sel = $("mName"), cur = sel.value;
+  sel.innerHTML = '<option value="">-- Select name to add --</option>' + list.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join("");
+  if (cur) sel.value = cur;
+  document.querySelectorAll("#mLeave select").forEach(s => { const v = s.value; s.innerHTML = mustOpts(list); if (v && !list.includes(v)) s.insertAdjacentHTML("beforeend", '<option value="' + esc(v) + '">' + esc(v) + '</option>'); s.value = v; });
+  if (!$("mLeave").children.length) mustLeaveAdd();
+}
+function mustChips() {
+  $("mChips").innerHTML = MUST.names.map((n, i) => '<span class="chip">' + esc(n) + '<a onclick="mustDel(' + i + ')">✕</a></span>').join("") ||
+    '<span class="note">No names added yet.</span>';
+}
+function mustAdd() {
+  const v = $("mName").value; if (!v) return;
+  if (!MUST.names.some(n => nkey(n) === nkey(v))) MUST.names.push(v);
+  $("mName").value = ""; mustChips();
+}
+function mustAddAll() { mustNames().forEach(v => { if (!MUST.names.some(n => nkey(n) === nkey(v))) MUST.names.push(v); }); mustChips(); }
+function mustDel(i) { MUST.names.splice(i, 1); mustChips(); }
+function mustClearNames() { MUST.names = []; mustChips(); }
+function mustLeaveAdd() {
+  const d = document.createElement("div"); d.className = "mlrow";
+  d.innerHTML = '<select>' + mustOpts(mustNames()) + '</select>' +
+    '<input type="date" class="lf" title="Leave from"><input type="date" class="lt" title="Leave to">' +
+    '<input type="text" class="ltype" list="ltypes" placeholder="Type (CL, EL...)">' +
+    '<button type="button" class="x" title="Remove" onclick="this.parentElement.remove()">✕</button>';
+  $("mLeave").appendChild(d);
+}
+function parseNH(txt, days) {
+  const set = new Set(), bad = [];
+  String(txt || "").split(/[,;\s]+/).map(t => t.trim()).filter(Boolean).forEach(t => {
+    let m;
+    if ((m = t.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})$/))) set.add(m[3] + "-" + pad2(+m[2]) + "-" + pad2(+m[1]));
+    else if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) set.add(m[1] + "-" + pad2(+m[2]) + "-" + pad2(+m[3]));
+    else if ((m = t.match(/^\d{1,2}$/))) days.forEach(d => { if (d.getDate() === +t) set.add(isoOf(d)); });
+    else bad.push(t);
+  });
+  return { set, bad };
+}
+/* ----- leave taken from the CASUALTY section of the saved rosters ----- */
+const RAWFULL = {};
+const isoAdd = (iso, n) => { const d = parseIso(iso); d.setDate(d.getDate() + n); return isoOf(d); };
+async function mustLoadRaw(iso) {
+  if (RAWFULL[iso] !== undefined) return RAWFULL[iso];
+  try {
+    const res = await fetch(SHEET_URL + "?action=durglps&date=" + encodeURIComponent(dmy(iso)) + "&_=" + Date.now());
+    const out = await res.json();
+    RAWFULL[iso] = (out && out.status === "ok" && out.raw) ? (typeof out.raw === "string" ? JSON.parse(out.raw) : out.raw) : null;
+  } catch (e) { return null; }      /* not cached: try again next time */
+  return RAWFULL[iso];
+}
+const CAS_RE = /\b(LAP|CL|RMC|RMS|PMC|SICK|ABSENT|LWP|NH)\b/;
+function casEntry(o, D) {
+  const nm = nkey(o.n); if (!nm) return null;
+  if (o.fd !== undefined || o.td !== undefined || o.ty !== undefined) {         /* new format: name, from, to, type */
+    const fd = o.fd || o.td || D, td = o.td || (D > fd ? D : fd);
+    return { n:nm, f:fd, t:td < fd ? fd : td, ty:String(o.ty || "").trim().toUpperCase() || "L" };
+  }
+  /* old format: free text in d / t / r, e.g. "19/12-20/12", "02/12", "RMC" */
+  const txt = [o.d, o.t, o.r].filter(Boolean).join(" ").toUpperCase();
+  if (!txt.trim()) return { n:nm, f:D, t:D, ty:"L" };
+  let ty = (txt.match(CAS_RE) || [])[1];
+  if (!ty) { const w = txt.replace(/\d{1,2}[\/.]\d{1,2}([\/.]\d{2,4})?/g, " ").match(/[A-Z]{2,}/); ty = w ? w[0] : "L"; }
+  const ds = [];
+  txt.replace(/(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?/g, (m, a, b, y) => {
+    let yy = y ? (+y < 100 ? 2000 + +y : +y) : +D.slice(0, 4);
+    let iso = yy + "-" + pad2(+b) + "-" + pad2(+a);
+    if (!y && iso > isoAdd(D, 60)) iso = (yy - 1) + "-" + pad2(+b) + "-" + pad2(+a);
+    ds.push(iso); return m;
+  });
+  if (!ds.length) return { n:nm, f:D, t:D, ty };
+  ds.sort();
+  const fd = ds[0], td = ds.length > 1 ? ds[ds.length - 1] : (D > fd ? D : fd);
+  return { n:nm, f:fd, t:td, ty };
+}
+async function mustCasualty(days, f, t) {
+  Object.keys(RAWFULL).forEach(k => delete RAWFULL[k]);          /* always read fresh data */
+  const lo = isoAdd(f, -10), hi = isoAdd(t, 31), inRange = new Set(days.map(isoOf));
+  const dates = [...new Set(DASH.filter(r => inRange.has(r.iso) || (r.key === "CASUALTY" && r.iso >= lo && r.iso <= hi)).map(r => r.iso))].sort();
+  for (let i = 0; i < dates.length; i += 6) await Promise.all(dates.slice(i, i + 6).map(mustLoadRaw));
+  const list = [], rest = new Set();
+  dates.forEach(D => {
+    const raw = RAWFULL[D]; if (!raw || !raw.lists) return;
+    (raw.lists.leave || []).forEach(o => { const e = casEntry(o, D); if (e) list.push(e); });
+    if (inRange.has(D)) (raw.lists.rest || []).forEach(o => { if (o && o.n) rest.add(nkey(o.n) + "|" + D); });
+  });
+  return { list, rest, rosters:dates.length };
+}
+async function mustGenerate() {
+  const f = $("mFrom").value, t = $("mTo").value;
+  if (!f || !t) { mmsg("err", "Select From date and To date."); return; }
+  if (t < f) { mmsg("err", "To date is before From date."); return; }
+  const days = [];
+  for (let d = parseIso(f); isoOf(d) <= t; d.setDate(d.getDate() + 1)) { days.push(new Date(d)); if (days.length > 93) break; }
+  if (days.length > 93) { mmsg("err", "Maximum 93 days at a time."); return; }
+  if (!MUST.names.length) { mmsg("err", "Add at least one name."); return; }
+  const nh = parseNH($("mNH").value, days);
+  const leaves = [...document.querySelectorAll("#mLeave .mlrow")].map(r => {
+    const lf = r.querySelector(".lf").value;
+    return { n:nkey(r.querySelector("select").value), f:lf, t:r.querySelector(".lt").value || lf, ty:r.querySelector(".ltype").value.trim().toUpperCase() || "L" };
+  }).filter(l => l.n && l.f);
+  const btn = $("mGen"); btn.disabled = true; mmsg("saving", "Preparing muster (reading rest days from saved rosters)...");
+  try {
+    if (dashLoading) await new Promise(r => { const i = setInterval(() => { if (!dashLoading) { clearInterval(i); r(); } }, 200); });
+    await loadDash();                                   /* fresh list of saved rosters */
+    const rest = new Set(), have = new Set();
+    DASH.forEach(r => { have.add(r.iso); if (r.key === "REST") rest.add(nkey(r.name) + "|" + r.iso); });
+    mmsg("saving", "Reading REST and CASUALTY from the saved rosters...");
+    const cas = await mustCasualty(days, f, t);
+    cas.rest.forEach(x => rest.add(x));
+    const rows = MUST.names.map(name => {
+      const k = nkey(name), o = { name, cells:[], P:0, NH:0, R:0, LV:0 };
+      days.forEach(d => {
+        const iso = isoOf(d), lv = leaves.find(l => l.n === k && iso >= l.f && iso <= l.t) || cas.list.find(l => l.n === k && iso >= l.f && iso <= l.t);
+        let c;
+        if (lv && lv.ty === "NH") { c = "NH"; o.NH++; }
+        else if (lv) { c = lv.ty; o.LV++; }
+        else if (nh.set.has(iso)) { c = "NH"; o.NH++; }
+        else if (rest.has(k + "|" + iso)) { c = "R"; o.R++; }
+        else { c = "P"; o.P++; }
+        o.cells.push(c);
+      });
+      return o;
+    });
+    const multi = new Set(days.map(d => d.getMonth() + "-" + d.getFullYear())).size > 1;
+    const noRoster = days.filter(d => !have.has(isoOf(d))).map(d => dmy(isoOf(d), "."));
+    MUST.res = { f, t, days, rows, multi, nh:[...nh.set] };
+    mustRender();
+    let note = "Muster ready: " + rows.length + " name(s), " + days.length + " day(s). REST and leave read from " + cas.rosters + " saved roster(s) (" + cas.rest.size + " rest entries).";
+    if (nh.bad.length) note += " Ignored NH entries: " + nh.bad.join(", ") + ".";
+    if (!DASH.length) note += " Rest days could not be loaded, so REST is not marked.";
+    else if (noRoster.length) note += " No saved roster for " + noRoster.length + " date(s), REST not marked for: " + noRoster.slice(0, 6).join(", ") + (noRoster.length > 6 ? "..." : "") + ".";
+    mmsg(nh.bad.length || noRoster.length || !DASH.length ? "err" : "ok", note);
+  } catch (e) { mmsg("err", "Could not generate: " + e.message); }
+  finally { btn.disabled = false; }
+}
+function mustRender() {
+  const R = MUST.res; if (!R) return;
+  const WD = "SMTWTFS";
+  const h1 = '<tr><th rowspan="2" class="nm" style="text-align:left">Name</th>' + R.days.map(d => '<th class="' + (d.getDay() === 0 ? "sun" : "") + '" title="' + dmy(isoOf(d), ".") + '">' + pad2(d.getDate()) + (R.multi ? '<br><small>' + pad2(d.getMonth() + 1) + '</small>' : "") + '</th>').join("") +
+    '<th rowspan="2">P</th><th rowspan="2">NH</th><th rowspan="2">R</th><th rowspan="2">LV</th></tr>';
+  const h2 = '<tr>' + R.days.map(d => '<th class="' + (d.getDay() === 0 ? "sun" : "") + '">' + WD[d.getDay()] + '</th>').join("") + '</tr>';
+  const body = R.rows.map(r => '<tr><td class="nm">' + esc(r.name) + '</td>' + r.cells.map((c, i) => {
+    const cls = c === "NH" ? "c-NH" : c === "R" ? "c-R" : c === "P" ? (R.days[i].getDay() === 0 ? "sun" : "") : "c-L";
+    return '<td class="' + cls + '">' + esc(c) + '</td>';
+  }).join("") + '<td class="tot">' + r.P + '</td><td class="tot">' + r.NH + '</td><td class="tot">' + r.R + '</td><td class="tot">' + r.LV + '</td></tr>').join("");
+  $("mOut").innerHTML = '<div class="bhead">MUSTER &nbsp; ' + dmy(R.f, ".") + ' to ' + dmy(R.t, ".") + '</div>' +
+    '<div class="tw" style="max-height:70vh;margin-top:8px"><table class="mt">' + h1 + h2 + body + '</table></div>' +
+    '<div class="note">P = Present &nbsp;|&nbsp; NH = National Holiday &nbsp;|&nbsp; R = Rest (from saved rosters) &nbsp;|&nbsp; other = leave type &nbsp;|&nbsp; Leave (typed here or taken from the CASUALTY section of saved rosters) comes first, then NH, then Rest, else P.</div>';
+}
+function mustCSV() {
+  const R = MUST.res; if (!R) { mmsg("err", "Generate the muster first."); return; }
+  const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const lines = [["Name"].concat(R.days.map(d => dmy(isoOf(d), ".")), ["P", "NH", "R", "LV"]).map(q).join(",")]
+    .concat(R.rows.map(r => [r.name].concat(r.cells, [r.P, r.NH, r.R, r.LV]).map(q).join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type:"text/csv;charset=utf-8" }));
+  a.download = "MUSTER_" + dmy(R.f, "-") + "_to_" + dmy(R.t, "-") + ".csv"; a.click();
+}
+function mustPDF() {
+  const R = MUST.res; if (!R) { mmsg("err", "Generate the muster first."); return; }
+  if (!window.jspdf) { mmsg("err", "PDF library not loaded. Check internet."); return; }
+  const doc = new window.jspdf.jsPDF({ unit:"mm", format:"a4", orientation:"landscape" }), n = R.days.length;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12);
+  doc.text("MUSTER - DURG LPS     " + dmy(R.f, ".") + "  to  " + dmy(R.t, "."), 6, 9);
+  const head = [["Sr", "Name"].concat(R.days.map(d => R.multi ? pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) : pad2(d.getDate())), ["P", "NH", "R", "LV"]),
+                ["", ""].concat(R.days.map(d => "SMTWTFS"[d.getDay()]), ["", "", "", ""])];
+  const body = R.rows.map((r, i) => [i + 1, r.name].concat(r.cells, [r.P, r.NH, r.R, r.LV]));
+  doc.autoTable({
+    head, body, startY:13, margin:{ left:6, right:6 }, theme:"grid",
+    styles:{ fontSize:n > 24 ? 5.5 : 7, cellPadding:0.7, halign:"center", valign:"middle", lineColor:[80, 80, 80], lineWidth:0.15, textColor:[0, 0, 0] },
+    headStyles:{ fillColor:[11, 42, 78], textColor:[255, 255, 255] },
+    columnStyles:{ 0:{ cellWidth:6 }, 1:{ halign:"left", cellWidth:38 } },
+    didParseCell: h => {
+      const i = h.column.index - 2, inDay = i >= 0 && i < n, sun = inDay && R.days[i].getDay() === 0;
+      if (h.section === "body" && inDay) {
+        const v = String(h.cell.raw);
+        if (v === "NH") h.cell.styles.fillColor = [255, 242, 168];
+        else if (v === "R") h.cell.styles.fillColor = [217, 222, 231];
+        else if (v !== "P") h.cell.styles.fillColor = [255, 217, 179];
+        else if (sun) h.cell.styles.fillColor = [253, 236, 236];
+        if (v !== "P") h.cell.styles.fontStyle = "bold";
+      } else if (h.section === "head" && sun) h.cell.styles.fillColor = [138, 42, 42];
+    }
+  });
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8);
+  doc.text("P = Present   NH = National Holiday   R = Rest   other = type of leave", 6, Math.min(doc.lastAutoTable.finalY + 5, 202));
+  doc.save("MUSTER_" + dmy(R.f, "-") + "_to_" + dmy(R.t, "-") + ".pdf");
+}
+/* ----- preview (editable) + save ----- */
+const MUST_KEY = "durg_muster_v1";
+function mustTot(cells) {
+  const o = { P:0, NH:0, R:0, LV:0 };
+  cells.forEach(c => { c = String(c || "").trim().toUpperCase(); if (!c) return; if (c === "P") o.P++; else if (c === "NH") o.NH++; else if (c === "R") o.R++; else o.LV++; });
+  return o;
+}
+function mustCls(c) { c = String(c || "").trim().toUpperCase(); return c === "NH" ? "c-NH" : c === "R" ? "c-R" : (c === "P" || c === "") ? "" : "c-L"; }
+let prevDirty = false;
+async function mustPreview() {
+  if (!MUST.res) { await mustGenerate(); if (!MUST.res) return; }
+  const R = MUST.res, WD = "SMTWTFS";
+  const h1 = '<tr><th rowspan="2" class="nm" style="text-align:left">Name</th>' + R.days.map(d => '<th class="' + (d.getDay() === 0 ? "sun" : "") + '" title="' + dmy(isoOf(d), ".") + '">' + pad2(d.getDate()) + (R.multi ? '<br><small>' + pad2(d.getMonth() + 1) + '</small>' : "") + '</th>').join("") +
+    '<th rowspan="2">P</th><th rowspan="2">NH</th><th rowspan="2">R</th><th rowspan="2">LV</th></tr>';
+  const h2 = '<tr>' + R.days.map(d => '<th class="' + (d.getDay() === 0 ? "sun" : "") + '">' + WD[d.getDay()] + '</th>').join("") + '</tr>';
+  const body = R.rows.map((r, i) => '<tr data-r="' + i + '"><td class="nm">' + esc(r.name) + '</td>' + r.cells.map((c, j) =>
+    '<td class="' + (mustCls(c) || (R.days[j].getDay() === 0 ? "sun" : "")) + '" data-sun="' + (R.days[j].getDay() === 0 ? 1 : 0) + '"><input class="mc" maxlength="6" value="' + esc(c) + '"></td>').join("") +
+    ['P', 'NH', 'R', 'LV'].map(k => '<td class="tot" data-k="' + k + '">' + r[k] + '</td>').join("") + '</tr>').join("");
+  $("mPrevBody").innerHTML = '<div class="bhead" style="margin:0">MUSTER PREVIEW &nbsp; ' + dmy(R.f, ".") + ' to ' + dmy(R.t, ".") + '</div><table class="mt">' + h1 + h2 + body + '</table>';
+  prevDirty = false; $("mPrev").hidden = false;
+}
+document.addEventListener("input", e => {
+  const el = e.target; if (!el.classList || !el.classList.contains("mc")) return;
+  prevDirty = true;
+  const td = el.parentElement, tr = td.parentElement;
+  td.className = mustCls(el.value) || (td.dataset.sun === "1" ? "sun" : "");
+  const t = mustTot([...tr.querySelectorAll("input.mc")].map(i => i.value));
+  tr.querySelectorAll("td.tot").forEach(c => c.textContent = t[c.dataset.k]);
+});
+function mustPrevClose() {
+  if (prevDirty && !confirm("Close without saving your changes?")) return;
+  $("mPrev").hidden = true; prevDirty = false;
+}
+function mustSaveLocal() {
+  const R = MUST.res; if (!R) return;
+  try { localStorage.setItem(MUST_KEY, JSON.stringify({ f:R.f, t:R.t, multi:R.multi, nh:R.nh, days:R.days.map(isoOf), rows:R.rows, savedAt:new Date().toISOString() })); } catch (e) { return false; }
+  return true;
+}
+function mustPrevSave() {
+  const R = MUST.res; if (!R) return;
+  document.querySelectorAll("#mPrevBody tr[data-r]").forEach(tr => {
+    const row = R.rows[+tr.dataset.r];
+    row.cells = [...tr.querySelectorAll("input.mc")].map(i => i.value.trim().toUpperCase());
+    Object.assign(row, mustTot(row.cells));
+  });
+  mustRender();
+  const ok = mustSaveLocal();
+  prevDirty = false; $("mPrev").hidden = true;
+  mmsg(ok === false ? "err" : "ok", ok === false ? "Changes applied, but could not be saved in this browser." : "Muster saved with your changes (PDF and CSV now use the edited muster).");
+}
+function mustRestore() {
+  if (MUST.res) return;
+  try {
+    const o = JSON.parse(localStorage.getItem(MUST_KEY)); if (!o || !o.rows || !o.days) return;
+    MUST.res = { f:o.f, t:o.t, multi:o.multi, nh:o.nh || [], days:o.days.map(parseIso), rows:o.rows };
+    if (!$("mFrom").value) $("mFrom").value = o.f; if (!$("mTo").value) $("mTo").value = o.t;
+    mustRender(); mmsg("ok", "Last saved muster loaded (" + dmy(o.f, ".") + " to " + dmy(o.t, ".") + ").");
+  } catch (e) {}
+}
+mustChips();
+
+/* ---------- live clock ---------- */
+function tickClock() {
+  const n = new Date(), p = x => String(x).padStart(2, "0");
+  $("hTime").textContent = p(n.getHours()) + ":" + p(n.getMinutes()) + ":" + p(n.getSeconds());
+  $("hDay").textContent = DAYS[n.getDay()];
+  $("hDate").textContent = p(n.getDate()) + "." + p(n.getMonth() + 1) + "." + n.getFullYear();
+}
+tickClock(); setInterval(tickClock, 1000);
+
+/* ---------- start ---------- */
+(function init() {
+  buildBoxes();
+  let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch(e) {}
+  if (d && d.lists) apply(d); else { $("rDate").value = tomorrow(); loading = false; syncDate(); calc(); }
+  loading = false;
+  loadCrew();
+})();
+</script>
+</body>
+</html>
