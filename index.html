@@ -282,6 +282,16 @@
   input.mc:focus { outline:2px solid var(--accent); background:#fff9db; }
   #mPrev table.mt td { padding:2px 3px; }
 
+  /* ---- manual name box in casualty row ---- */
+  #leave .row input.n { flex:1 1 32% !important; min-width:0; font-size:12px !important; padding:6px 3px !important; min-height:0 !important; }
+  #leave .row input.r { width:0; }
+  @media (max-width:760px) { #leave .row input.n { flex-basis:30% !important; font-size:11px !important; } }
+
+  /* ---- all entered text in black ---- */
+  input, select, textarea, option,
+  .title input[type=date], .row select.n.dup, table.mt td.nm { color:#000 !important; -webkit-text-fill-color:#000; }
+  input::placeholder { color:#777; -webkit-text-fill-color:#777; }
+
   /* ---- main heading with live clock ---- */
   .mainhead { margin-top:14px; border-radius:14px; padding:16px 22px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
     background:linear-gradient(110deg,#07203f 0%,#0f2f5c 45%,#2b6cb8 100%); color:#fff; box-shadow:0 4px 18px rgba(11,42,78,.35); border-bottom:4px solid var(--gold); }
@@ -319,6 +329,16 @@
   .toolbar.tbrow { grid-template-columns:repeat(auto-fill, 148px); justify-content:start; gap:8px 12px; padding-bottom:4px; }
   .toolbar.tbrow button, .toolbar.tbrow #submitBtn { height:42px; font-size:13px !important; margin-bottom:5px; }
   @media (max-width:560px) { .toolbar.tbrow { grid-template-columns:repeat(3, 1fr); gap:8px; } .toolbar.tbrow button, .toolbar.tbrow #submitBtn { font-size:11.5px !important; } }
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+</style>
+<style>
+  #viewRoster .toolbar.tbrow { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+  #viewRoster .toolbar.tbrow button { box-sizing:border-box; flex:0 0 148px !important; width:148px !important; height:46px !important; margin:0; padding:0 6px !important; font-size:13px !important; }
+  #viewRoster .toolbar.tbrow .wa { display:flex; align-items:center; justify-content:center; gap:6px; border:0; border-radius:8px; background:#25D366; color:#fff; font-weight:700; cursor:pointer; }
+  .wa i { font-size:20px; }
+  @media (max-width:560px) { #viewRoster .toolbar.tbrow button { flex-basis:calc(50% - 4px) !important; width:calc(50% - 4px) !important; } }
 </style>
 </head>
 <body>
@@ -383,6 +403,7 @@
     <button type="button" class="b4" onclick="generatePDF()">📄 Generate PDF</button>
     <button type="button" class="b5" onclick="resetForm()">🗑 Reset</button>
     <button type="button" id="submitBtn" onclick="submitToSheet()">Submit to Google Sheet</button>
+    <button type="button" class="wa" onclick="shareWhatsApp()" title="Share on WhatsApp" aria-label="Share on WhatsApp"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
   </div>
   <div class="msg" id="msg"></div>
   <div class="note" id="saveNote">Auto-save is on (saved in this browser). After submitting, you can correct data and submit again for the same date — the old data of that date is replaced.</div>
@@ -523,11 +544,12 @@ let manualSet = new Set(), submitted = false, loading = true;
 
 /* ---------- rows ---------- */
 let CREW = [];
-function nameSel(v) {
+function nameSel(v, manualOpt) {
   v = v || "";
   const list = CREW.slice();
   if (v && !list.some(n => n.toUpperCase() === v.toUpperCase())) list.unshift(v);
   return '<select class="n" data-f="n"><option value=""></option>' +
+    (manualOpt ? '<option value="__manual">✎ TYPE MANUALLY</option>' : '') +
     list.map(n => '<option value="' + esc(n) + '"' + (n.toUpperCase() === v.toUpperCase() ? ' selected' : '') + '>' + esc(n) + '</option>').join("") + '</select>';
 }
 const CAS_TYPES = ["LAP","CL","RMC","RMS","PMC","SICK","ABSENT","LWP","NH"];
@@ -535,18 +557,18 @@ function typeSel(v) {
   v = v || "";
   const list = CAS_TYPES.slice();
   if (v && !list.some(t => t.toUpperCase() === v.toUpperCase())) list.push(v);
-  return '<select class="r" data-f="ty" title="Type"><option value="">TYPE</option>' +
+  return '<select class="r" data-f="ty" title="Type"><option value="">TYPE</option><option value="__manual">✎ TYPE MANUALLY</option>' +
     list.map(t => '<option value="' + esc(t) + '"' + (t.toUpperCase() === v.toUpperCase() ? ' selected' : '') + '>' + esc(t) + '</option>').join("") + '</select>';
 }
 function refreshSelects() {
-  document.querySelectorAll("select.n").forEach(sel => { const v = sel.value; sel.outerHTML = nameSel(v); });
+  document.querySelectorAll("select.n").forEach(sel => { const v = sel.value; sel.outerHTML = nameSel(v, !!sel.closest("#leave")); });
 }
 function rowHTML(box, o) {
   const t = box.dataset.type, side = box.dataset.side || "";
   if (t === "leave") {
     /* old saved rosters had free text in d / t / r: show it in the Type box */
     if (o.fd === undefined && o.td === undefined && (o.d || o.t || o.r) && !o.ty) o = Object.assign({}, o, { ty:[o.d, o.t, o.r].filter(Boolean).join(" ") });
-    return nameSel(o.n) +
+    return nameSel(o.n, true) +
            '<input type="date" class="dd" title="From date" value="'+esc(o.fd)+'" data-f="fd">' +
            '<input type="date" class="dd" title="To date" value="'+esc(o.td)+'" data-f="td">' +
            typeSel(o.ty);
@@ -589,6 +611,44 @@ function fillBoxes(lists) {
     for (let i = 0; i < n; i++) addRow(id, arr[i] || {});
   });
 }
+
+/* ---------- hide names already added elsewhere in the roster ---------- */
+function hideUsedNames(e) {
+  const sel = e.target;
+  if (!sel.matches || !sel.matches("#viewRoster select.n")) return;
+  const key = v => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const used = new Set();
+  document.querySelectorAll('#viewRoster [data-f="n"]').forEach(el => {
+    if (el !== sel && key(el.value)) used.add(key(el.value));
+  });
+  const tmp = document.createElement("div");
+  tmp.innerHTML = nameSel(sel.value, !!sel.closest("#leave"));
+  tmp.querySelectorAll("option").forEach(o => {
+    if (o.value !== "__manual" && o.value !== sel.value && used.has(key(o.value))) o.remove();
+  });
+  if (sel.innerHTML !== tmp.firstChild.innerHTML) sel.innerHTML = tmp.firstChild.innerHTML;
+}
+/* refresh the list just before a dropdown opens */
+["pointerdown", "focusin"].forEach(ev => document.addEventListener(ev, hideUsedNames, true));
+
+/* ---------- casualty: manual typing when the value is not in the dropdown ---------- */
+document.addEventListener("input", e => { if (e.target.value === "__manual") e.stopPropagation(); }, true);
+document.addEventListener("change", e => {
+  const sel = e.target;
+  if (sel.tagName !== "SELECT" || sel.value !== "__manual") return;
+  e.stopPropagation();
+  const isName = sel.dataset.f === "n", inp = document.createElement("input");
+  inp.type = "text"; inp.className = sel.className; inp.dataset.f = sel.dataset.f;
+  inp.placeholder = isName ? "TYPE NAME" : "TYPE";
+  inp.autocomplete = "off";
+  /* leaving the box empty brings the dropdown back */
+  inp.addEventListener("blur", () => {
+    inp.value = inp.value.trim().toUpperCase();
+    if (!inp.value) inp.outerHTML = isName ? nameSel("", true) : typeSel("");
+    calc(); changed();
+  });
+  sel.replaceWith(inp); inp.focus(); calc(); changed();
+}, true);
 
 /* ---------- collect / apply ---------- */
 function collect() {
@@ -1007,8 +1067,25 @@ function exportCSV() {
   a.download = "LPS_DASHBOARD.csv"; a.click();
 }
 
+/* ---------- WhatsApp share ---------- */
+function shareWhatsApp() {
+  const file = generatePDF(true);
+  if (!file) return;
+  const text = "DURG LPS ROSTER " + $("tDate").textContent + " " + $("tDay").textContent;
+  if (navigator.canShare && navigator.canShare({ files:[file] })) {
+    navigator.share({ files:[file], title:text, text }).catch(e => {
+      if (e.name !== "AbortError") say("err", "Could not share: " + e.message);
+    });
+    return;
+  }
+  /* browser cannot attach files: download the PDF and open WhatsApp */
+  generatePDF();
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+  say("ok", "PDF downloaded. Attach it in the WhatsApp chat.");
+}
+
 /* ---------- PDF ---------- */
-function generatePDF() {
+function generatePDF(asFile) {
   if (!window.jspdf) { say("err", "PDF library not loaded. Check internet."); return; }
   const d = collect(), L = d.lists, doc = new window.jspdf.jsPDF({ unit:"mm", format:"a4" });
   const RED = [209,0,0], BLUE = [157,195,230], BLUEL = [189,215,238], GREY = [191,191,191];
@@ -1032,7 +1109,7 @@ function generatePDF() {
   for (let i = 0; i < nR; i++) {
     const r = rs[i], l = lv[i];
     body.push([C(r ? r.n.toUpperCase() : "", { styles:{ fontStyle:"bold", halign:"left" } }), C(r ? (r.r || "").toUpperCase() : "", { styles:{ fontStyle:"bold", halign:"center" } }),
-      C(l ? l.n.toUpperCase() : "", { styles:{ fontStyle:"bold", fontSize:7.5, halign:"left" } }), C(l ? [leaveRange(l) || l.d, l.ty || l.t || l.r].filter(Boolean).join("  ").toUpperCase() : "", { styles:{ fontSize:7.5, halign:"center" } })]);
+      C(l ? l.n.toUpperCase() : "", { styles:{ fontStyle:"bold", fontSize:7.5, halign:"left" } }), C(l ? [leaveRange(l) || l.d, l.ty || l.t || l.r].filter(Boolean).join("  ").toUpperCase() : "", { styles:{ fontStyle:"bold", fontSize:7.5, halign:"center" } })]);
   }
   const s = d.sum, pad = v => String(v || "");
   const left = [
@@ -1044,7 +1121,7 @@ function generatePDF() {
     ["TOTAL  -  " + pad(s.total), null, true]
   ];
   const right = [[C("OTHER DUTY", { head:true, colSpan:2, styles:{ halign:"center", textColor:RED, fontStyle:"bold", fontSize:12 } })]];
-  L.other.filter(filled).forEach(o => right.push([C(o.n.toUpperCase(), { styles:{ fontSize:8, halign:"left" } }), C((o.r || "").toUpperCase(), { styles:{ halign:"center", fontSize:8 } })]));
+  L.other.filter(filled).forEach(o => right.push([C(o.n.toUpperCase(), { styles:{ fontStyle:"bold", textColor:[0,0,0], fontSize:9, halign:"left" } }), C((o.r || "").toUpperCase(), { styles:{ fontStyle:"bold", textColor:[0,0,0], halign:"center", fontSize:9 } })]));
   const nB = Math.max(left.length, right.length);
   for (let i = 0; i < nB; i++) {
     const l = left[i], r = right[i];
@@ -1068,7 +1145,9 @@ function generatePDF() {
   const y = doc.lastAutoTable.finalY + 6;
   doc.setFont("helvetica", "normal"); doc.setFontSize(9);
   doc.text("Prepared by: " + (d.by || ""), 10, Math.min(y, 288));
-  doc.save("LPS_ROSTER_DURG_" + (dmy(d.date, "-") || "draft") + ".pdf");
+  const fname = "LPS_ROSTER_DURG_" + (dmy(d.date, "-") || "draft") + ".pdf";
+  if (asFile === true) return new File([doc.output("blob")], fname, { type:"application/pdf" });
+  doc.save(fname);
 }
 
 /* ---------- crew bio data (all columns of the CREW LIST sheet) ---------- */
